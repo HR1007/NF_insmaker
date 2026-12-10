@@ -74,6 +74,12 @@ input[type=file]::file-selector-button{font:500 15px "Noto Sans TC",sans-serif;m
     <label class="f">標題（換行＝分行，建議 2 行）<textarea id="title"></textarea></label>
     <label class="f">副標題<input type="text" id="sub" maxlength="30"></label>
     <label class="f">標題大小 <span id="tsv"></span><input type="range" id="ts" min="72" max="150" step="2"></label>
+    <div><label class="f" style="margin-bottom:6px">門市資訊</label><div class="seg" id="info" role="group" aria-label="門市資訊"></div></div>
+    <div id="infoOpts" class="hide" style="display:grid;gap:18px">
+      <label class="f">地址（留空＝不放這行）<input type="text" id="iaddr" maxlength="40"></label>
+      <label class="f">營業時間（留空＝不放這行）<input type="text" id="ihours" maxlength="40"></label>
+      <label class="f">電話（留空＝不放這行）<input type="text" id="iphone" maxlength="30"></label>
+    </div>
   </div>
   <div id="pageCtl" class="hide" style="display:grid;gap:18px">
     <div id="photoOnly" style="display:grid;gap:18px">
@@ -150,6 +156,17 @@ const PAL={red:{n:'紅底',bg:RED,tag:'rgba(255,255,255,.92)',title:'#fff',sub:'
     card:'#f3f2ef',chip:'#ecebe8',chipTxt:'#555',accent:RED,accentTxt:'#fff',line:'#d9d8d4'},
   black:{n:'黑底',bg:'#111',tag:'rgba(255,255,255,.75)',title:'#fff',sub:'rgba(255,255,255,.75)',bar:RED,icon:'#fff',dark:true,
     card:'#1e1e1e',chip:'#2a2a2a',chipTxt:'rgba(255,255,255,.85)',accent:RED,accentTxt:'#fff',line:'rgba(255,255,255,.28)'}};
+// 門市資訊 lines on the text covers: state key, field name, icon
+const INFO=[['iaddr','地址','pin'],['ihours','營業時間','clock'],['iphone','電話','phone']];
+// line icons centred on cx,cy, about s across; caller sets stroke style
+function infoPath(x,k,cx,cy,s){
+  x.beginPath();
+  if(k==='pin'){const r=.36*s, oy=cy-.12*s;x.moveTo(cx,cy+.5*s);x.bezierCurveTo(cx-.12*s,cy+.3*s,cx-r,cy+.08*s,cx-r,oy);x.arc(cx,oy,r,Math.PI,0);x.bezierCurveTo(cx+r,cy+.08*s,cx+.12*s,cy+.3*s,cx,cy+.5*s);x.closePath();
+    x.moveTo(cx+.12*s,oy);x.arc(cx,oy,.12*s,0,Math.PI*2);}
+  else if(k==='clock'){x.arc(cx,cy,.44*s,0,Math.PI*2);x.moveTo(cx,cy-.24*s);x.lineTo(cx,cy);x.lineTo(cx+.17*s,cy+.11*s);}
+  else{x.roundRect(cx-.26*s,cy-.46*s,.52*s,.92*s,.1*s);x.moveTo(cx-.07*s,cy+.3*s);x.lineTo(cx+.07*s,cy+.3*s);}
+  x.stroke();
+}
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
 // per format: [mark width at 100%, top/bottom margin, side margin]
 const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
@@ -166,7 +183,8 @@ const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁�
   feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。'};
 // which state key the page-title box edits, per page layout
 const HK={photo:'plabel',spec:'stitle',feat:'ftitle'};
-const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,icon:'paddle',logo:'mark',lpos:'bc',ls:100,
+const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
+  info:'off',iaddr:'台南市仁德區民安路一段30號',ihours:'週一至週五 10:00–20:00（週六、日公休）',iphone:'06-260-0560',icon:'paddle',logo:'mark',lpos:'bc',ls:100,
   psize:'p45',pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
   stitle:'規格',specs:'材質：表面高彈玻璃纖維\n內芯：PP 蜂窩芯\n長度：40 cm\n寬度：20 cm\n重量：220 g ± 5 g\n手柄：12.5 cm',pros:'耐用、彈性佳、好控制',pill:'適合初學者、學校教學使用',
   ftitle:'設計重點',feats:'高彈玻璃纖維表面：強化擊球感，耐磨耐用\nPP 蜂窩芯內芯：輕量高彈，穩定抗震\n舒適防滑手柄：吸汗防滑，握感舒適\n邊框防護設計：保護拍框，延長使用壽命',
@@ -281,6 +299,8 @@ seg($('cat'),CATS.map(([n])=>[n,n]),'cat',v=>{st.tag=CATS.find(c=>c[0]===v)[1];$
 $('icon').innerHTML=Object.keys(ICON).map(k=>`<button type="button" data-v="${k}" aria-label="${ICON_N[k]}" title="${ICON_N[k]}">${k==='nf'?'<b style="font-weight:900;font-size:17px">NF</b>':`<svg viewBox="0 0 200 200">${ICON[k]}</svg>`}</button>`).join('');
 const syncIcon=()=>$('icon').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.icon));
 $('icon').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.icon=b.dataset.v;syncIcon();draw();});syncIcon();
+seg($('info'),[['off','不放'],['on','放']],'info',v=>$('infoOpts').classList.toggle('hide',v!=='on'));
+for(const [k] of INFO){$(k).value=st[k];$(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});}
 $('tag').value=st.tag;$('title').value=st.title;$('sub').value=st.sub;$('ts').value=st.ts;$('tsv').textContent=st.ts;
 for(const k of ['tag','title','sub']) $(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});
 $('ts').addEventListener('input',()=>{st.ts=+$('ts').value;$('tsv').textContent=st.ts;draw();});
@@ -289,7 +309,7 @@ syncCtl();
 let seq=0;
 async function draw(){
   const my=++seq;
-  const text=[st.tag,st.title,st.sub,st.ptag,st.plabel,st.stitle,st.ftitle,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
+  const text=[st.tag,st.title,st.sub,st.iaddr,st.ihours,st.iphone,st.ptag,st.plabel,st.stitle,st.ftitle,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
   try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,text)));}catch(e){}
   const P=PAL[st.theme], red=P.dark, inkC=P.icon, hl=st.fmt==='hl', isPhoto=st.fmt==='photo', full=isPhoto&&st.pmode==='full', isPage=st.fmt in HK;
   const ph=photo, g=PSIZE[st.psize];
@@ -445,20 +465,30 @@ async function draw(){
     items.push({bar:1,h:bh,g:first?0:G});
     if(st.sub.trim())add(st.sub.trim(),500,40*sc,40*sc*.08,P.sub,G);
     const tot=items.reduce((a,i)=>a+i.g+i.h,0);
+    const [mw,vm,hm]=LBOX[st.fmt], [v,hz]=st.lpos;
+    let L=null;
+    if(logo){const lw=Math.min(mw*LOGO[st.logo].f*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
+      L={w:lw,h:lh,x:hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2,y:v==='t'?vm:H-vm-lh};}
+    // 門市資訊: centred lines just above a bottom logo, or at the bottom margin when the logo is on top or off
+    const info=st.info==='on'?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
+    const fs=30*sc, pitch=fs*1.75, infoTop=(L&&v==='b'?L.y-44*sc:H-vm)-(info.length?(info.length-1)*pitch+fs:0);
     let y={post45:H*.44,post11:H*.43,reel:H*.46}[st.fmt]-tot/2;
+    if(info.length)y=Math.min(y,infoTop-G-tot);
     for(const i of items){y+=i.g;
       if(i.bar){x.fillStyle=P.bar;x.beginPath();x.roundRect((W-bw)/2,y,bw,bh,bh/2);x.fill();}
       else{font(i.w,i.s,i.ls);x.fillStyle=i.c;x.fillText(i.t,W/2-(i.k.l+i.k.r)/2,y+i.k.a);}
       y+=i.h;}
-    if(logo){
-      const [mw,vm,hm]=LBOX[st.fmt], [v,hz]=st.lpos;
-      const lw=Math.min(mw*LOGO[st.logo].f*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
-      const lx=hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2, ly=v==='t'?vm:H-vm-lh;
-      x.drawImage(logo,lx,ly,lw,lh);
-    }
+    info.forEach(([ic,s],i)=>{
+      const cy=infoTop+fs/2+i*pitch, is=fs*1.05, gap=fs*.45, f=fit(s,500,fs,1,W-2*hm-is-gap,16);
+      setF(500,f,1); const tw=x.measureText(s).width, x0=(W-(is+gap+tw))/2;
+      x.save();x.strokeStyle=P.tag;x.lineWidth=fs*.1;x.lineCap='round';x.lineJoin='round';infoPath(x,ic,x0+is/2,cy,is);x.restore();
+      left(s,500,f,1,P.sub,x0+is+gap,cy+f*.36);
+    });
+    if(L)x.drawImage(logo,L.x,L.y,L.w,L.h);
   }
   if(my!==seq)return;
-  $('out').src=cv.toDataURL('image/png');
+  try{$('out').src=cv.toDataURL('image/png');}
+  catch(e){$('msg').textContent='直接打開檔案無法產生圖片，請用網址開啟：https://hr1007.github.io/NF_insmaker/';return;}
   $('out').classList.toggle('round',st.fmt==='hl');
 }
 
