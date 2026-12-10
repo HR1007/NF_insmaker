@@ -1,0 +1,14 @@
+# 只推產生器本身需要的檔案；提案 PDF、作品集、示範稿等一律不推。
+# 新增要公開的檔案時，在下面加一行「!檔名」。
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/mark_red.png
+!/mark_white.png
+!/logo_slogan_red.png
+!/logo_slogan_white.png
+!/logo_stack_red.png
+!/logo_stack_white.png
+!/logo_wide_red.png
+!/logo_wide_white.png
