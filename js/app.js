@@ -37,13 +37,13 @@ function infoPath(x,k,cx,cy,s){
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
 // per format: [mark width at 100%, top/bottom margin, side margin]
 const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
-// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between safeT and safeB (IG's avatar row
-// and reply bar cover the rest) and scales type and content by zoom. The geometry itself is worked out in draw().
+// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between safeT and safeB and scales type and
+// content by zoom. Top 220px: IG's avatar row. Bottom 120px: most phones put the reply bar under the story, not over it. The geometry itself is worked out in draw().
 const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},
-  story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35,safeT:220,safeB:1690}};
+  story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35,safeT:220,safeB:1800}};
 const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。',
   reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
-  story:'限時動態上下約 220px 會被 IG 的頭像列和回覆框蓋住，文字和 Logo 都排在中間；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
+  story:'限時動態最上面約 220px 會被 IG 的頭像列蓋住，文字和 Logo 都排在它下面，最底下只留約 120px；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
   spec:'規格每行一項，用「：」分開名稱和內容。圖示預設依字自動配（耐／防→盾牌、彈→彈簧、控→準心、輕→羽毛、舒適→愛心），可在「優點圖示」逐一改。放不下時整頁內容會一起縮小，所以行數多時「內容字級」放大的空間有限。',
   feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。'};
