@@ -1,0 +1,51 @@
+/* VOICE: calm, precise brand tool
+   IDEA: a print proof bench — controls on the left, the cover proof on the right
+   PICTURE: the live cover itself, large
+   COLOUR and TYPE: NF red #C8141C, white, ink; Noto Sans TC
+   LAYOUT: two columns, stacks under 760px (preview first) */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#161514);--card:light-dark(#fff,#211f1e);--ink:light-dark(#141414,#f2f2f0);--mute:light-dark(#666,#a8a6a3);--line:light-dark(#e2e2de,#34322f);--red:#C8141C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:18px max(4vw,16px);display:flex;align-items:center;gap:14px}
+header img{height:34px}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.04em}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,3vw,40px);padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:18px;align-content:start}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
+input[type=text],textarea{font:500 16px/1.4 "Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:84px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px "Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.icons button{width:56px;padding:0;display:grid;place-items:center}
+.icons svg{width:30px;height:30px}
+#logo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#logo button{display:grid;gap:6px;min-height:44px;padding:6px 6px 8px;font-size:13px;line-height:1.3}
+#logo .sw{height:54px;border-radius:7px;display:grid;place-items:center;padding:7px 8px;background:var(--red)}
+#logo[data-theme=white] .sw{background:#fff;box-shadow:inset 0 0 0 1px #dcdcd8}
+#logo[data-theme=black] .sw{background:#111}
+#logo .sw img{display:block;max-width:100%;max-height:40px}
+#logo .sw.none{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute);font-size:15px}
+#logo button[aria-pressed=true]{background:var(--bg);color:var(--ink);border-color:var(--red);box-shadow:0 0 0 1px var(--red);font-weight:700}
+#lpos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#lpos button{padding:0 6px}
+input[type=range]{width:100%;accent-color:var(--red)}
+.ipicks{display:grid;gap:8px}
+.ipick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,168px);gap:10px;align-items:center;font-size:15px;color:var(--ink)}
+.ipick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+select{font:500 15px "Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input[type=file]{font:500 14px "Noto Sans TC",sans-serif;color:var(--ink);width:100%}
+input[type=file]::file-selector-button{font:500 15px "Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;margin-right:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.go{font:700 17px "Noto Sans TC",sans-serif;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer}
+.go:disabled{opacity:.5}
+.msg{font-size:14px;color:var(--mute);min-height:1.4em;margin:0}
+.stage{display:grid;place-items:center;align-content:start;gap:12px;position:sticky;top:20px;align-self:start}
+.frame{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2vw,24px);display:grid;place-items:center;width:100%}
+#out{display:block;max-width:100%;max-height:72vh;height:auto;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.08)}
+#out.round{border-radius:50%}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
+.hide{display:none!important}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stage{order:-1;position:static}#out{max-height:56vh}}

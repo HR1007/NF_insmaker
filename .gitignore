@@ -4,6 +4,9 @@
 !/.gitignore
 !/README.md
 !/index.html
+!/css/
+!/js/
+!/.nojekyll
 !/mark_red.png
 !/mark_white.png
 !/logo_slogan_red.png
