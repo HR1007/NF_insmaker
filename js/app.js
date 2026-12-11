@@ -12,15 +12,16 @@ const ICON={
 const ICON_N={nf:'關於我們',paddle:'商品',book:'教學',calendar:'活動',qa:'Q&A'};
 const ICON_DY={book:-2.4,calendar:1,qa:-1};
 // f = width relative to the plain NF mark, so each lockup reads at a similar weight
-const LOGO={mark:{n:'NF 標誌',f:1},stack:{n:'標誌＋英文',f:1.45},slogan:{n:'標語',f:3.3},wide:{n:'橫式全名',f:4.6},none:{n:'不放',f:0}};
+// one = a single file (logo_<key>.png) on every background, e.g. the 聖誕節 round white badge
+const LOGO={mark:{n:'NF 標誌',f:1},stack:{n:'標誌＋英文',f:1.45},slogan:{n:'標語',f:3.3},wide:{n:'橫式全名',f:4.6},xmas:{n:'聖誕節',f:1.6,one:1},none:{n:'不放',f:0}};
 // 自訂 Logo (festive versions etc.): uploaded on this device and kept in this browser only, as data URLs under LKEY
 const LKEY='nf.customLogos', LMAX=8;
 let custom=[];
 try{custom=JSON.parse(localStorage.getItem(LKEY)||'[]').filter(c=>c&&c.id&&c.src);}catch(e){}
 const customOf=k=>custom.find(c=>'c'+c.id===k);
 const saveCustom=()=>{try{localStorage.setItem(LKEY,JSON.stringify(custom));return true;}catch(e){return false;}};
-// an uploaded logo is one file for every background; the presets switch to their white files on red and black
-const logoSrc=(k,onDark)=>{const c=customOf(k);return c?c.src:`${k==='mark'?'mark':'logo_'+k}_${onDark?'white':'red'}.png`;};
+// an uploaded logo (and a preset marked one) is one file for every background; the others switch to their white files on red and black
+const logoSrc=(k,onDark)=>{const c=customOf(k);return c?c.src:LOGO[k].one?`logo_${k}.png`:`${k==='mark'?'mark':'logo_'+k}_${onDark?'white':'red'}.png`;};
 // width factor of the logo in use. An uploaded one keeps the preset rule of a similar height:
 // squarish ones about 1.2 x the mark's width unit tall, wide ones about the plain mark's height
 const logoF=i=>{if(LOGO[st.logo])return LOGO[st.logo].f;const a=i.width/i.height;return a*(a<=1.5?1.2:a>=4?.95:1.2-.1*(a-1.5));};
