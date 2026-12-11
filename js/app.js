@@ -37,14 +37,13 @@ function infoPath(x,k,cx,cy,s){
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
 // per format: [mark width at 100%, top/bottom margin, side margin]
 const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
-// photo, spec and feature pages: tag + title above a full-width content box (y,h), logo centred in the band below it.
-// story: IG covers roughly the top and bottom 250px with its own UI, so tag, title and logo all sit between 250 and 1670
-const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],tagY:170,labelY:252,y:300,h:810,band:240},
-  story:{n:'限時動態 9:16',wh:[1080,1920],tagY:300,labelY:382,y:430,h:1040,band:200}};
-const PLOGO_W=96;
+// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between safeT and safeB (IG's avatar row
+// and reply bar cover the rest) and scales type and content by zoom. The geometry itself is worked out in draw().
+const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},
+  story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35,safeT:220,safeB:1690}};
 const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。',
-  reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 250px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
-  story:'限時動態上下約 250px 會被 IG 的頭像列和回覆框蓋住，標題和 Logo 都已避開。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
+  reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
+  story:'限時動態上下約 220px 會被 IG 的頭像列和回覆框蓋住，文字和 Logo 都排在中間；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
   spec:'規格每行一項，用「：」分開名稱和內容。圖示預設依字自動配（耐／防→盾牌、彈→彈簧、控→準心、輕→羽毛、舒適→愛心），可在「優點圖示」逐一改。放不下時整頁內容會一起縮小，所以行數多時「內容字級」放大的空間有限。',
   feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。'};
@@ -183,18 +182,43 @@ async function draw(){
   // 門市資訊 lines go on every layout but the highlight cover
   const info=st.info==='on'&&!hl?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
   const infoH=fs=>info.length?(info.length-1)*fs*1.75+fs:0;
-  // pages: the lines sit between the content box and the logo band, so the box gives up their height (plus a 40px gap)
-  const ph=photo, g0=PSIZE[st.psize], pfs=st.psize==='story'?30:28;
-  const g={...g0,h:g0.h-(isPage&&!full&&info.length?infoH(pfs)+40:0)};
+  const ph=photo, story=st.psize==='story', pz=PSIZE[st.psize], pfs=story?32:28;
   // load every image before touching the shared canvas, so a slower older draw can't paint over a newer one
   const [mark,logo,icon]=await Promise.all([
     img(logoSrc('mark',red)),
     !hl&&!full&&st.logo!=='none'?img(logoSrc(st.logo,red)):null,
     hl&&st.icon!=='nf'?svgImg(st.icon,inkC):null]);
   if(my!==seq)return;
-  const [W,H]=isPage?g.wh:FMT[st.fmt].wh; cv.width=W; cv.height=H;
+  const [W,H]=isPage?pz.wh:FMT[st.fmt].wh; cv.width=W; cv.height=H;
   const x=cv.getContext('2d');
   x.fillStyle=P.bg; x.fillRect(0,0,W,H);
+  // page layouts: where the tag, title, content box (y,h), 門市資訊 and logo go
+  const g=(()=>{
+    if(!isPage)return null;
+    const tag=st.ptag.trim(), lb=st[HK[st.fmt]].trim(), iH=infoH(pfs);
+    const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*LOGO[st.logo].f*st.ls/100,W-200), h=w*logo.height/logo.width;
+      if(h>max){h=max;w=h*logo.width/logo.height;}return {w,h,x:(W-w)/2};};
+    if(!story){
+      // 4:5: fixed rows; logo centred in the 240px band under the box; 門市資訊 takes its height (plus a 40px gap) from the box
+      const h=810-(iH?iH+40:0), l=lsz(96,200); if(l)l.y=1110+(240-l.h)/2;
+      return {tagS:30,T:st.hs,tagY:170,labelY:252+(st.hs-58)*.6,y:300,h,infoTop:340+h,logo:l};
+    }
+    const tagS=36, T=st.hs*pz.zoom, l=lsz(120,190), r={tagS,T,logo:l};
+    let y=pz.safeB;
+    if(l){l.y=y-l.h;y=l.y-56;}
+    if(iH){r.infoTop=y-iH;y=r.infoTop-48;}
+    if(isPhoto&&!full){
+      // photo first: it bleeds off the top edge and the words stack upward from the logo
+      if(lb){r.labelY=y-.2*T;y=r.labelY-.88*T-22;}
+      if(tag){r.tagY=y-.12*tagS;y=r.tagY-.88*tagS;}
+      r.y=0;r.h=y-64;return r;
+    }
+    // spec and feature pages: words from the top of the safe band, content box takes everything down to 門市資訊 / logo
+    const bottom=y; y=pz.safeT;
+    if(tag){r.tagY=y+.88*tagS;y=r.tagY+.12*tagS+22;}
+    if(lb){r.labelY=y+.88*T;y=r.labelY+.2*T;}
+    r.y=y+(tag||lb?56:0);r.h=bottom-r.y;return r;
+  })();
   const setF=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=ls+'px';};
   const center=(t,w,s,ls,c,baseline,cx=W/2)=>{setF(w,s,ls);const m=x.measureText(t);x.fillStyle=c;x.fillText(t,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2+m.actualBoundingBoxLeft,baseline);};
   const left=(t,w,s,ls,c,px,baseline)=>{setF(w,s,ls);x.fillStyle=c;x.fillText(t,px,baseline);};
@@ -215,17 +239,12 @@ async function draw(){
     setF(500,f,1); const tw=x.measureText(s).width, x0=(W-(is+gap+tw))/2;
     x.save();x.strokeStyle=ic;x.lineWidth=fs*.1;x.lineCap='round';x.lineJoin='round';infoPath(x,k,x0+is/2,cy,is);x.restore();
     left(s,500,f,1,tc,x0+is+gap,cy+f*.36);});
-  // shared by photo (frame), spec and feature pages: tag + title on top, logo centred in the band under the content
+  // shared by photo (frame), spec and feature pages: tag, title, 門市資訊 and logo where g put them
   const pageHead=lb=>{
-    if(st.ptag.trim())center(st.ptag.trim(),700,30,9.6,P.tag,g.tagY);
-    lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,st.hs,1,940,30),1,P.title,g.labelY+(st.hs-58)*.6);
-    drawInfo(g.y+g.h+40,pfs,P.tag,P.sub,W-200);
-    if(logo){
-      const top=g0.y+g0.h, band=g0.band;
-      let lw=Math.min(PLOGO_W*LOGO[st.logo].f*st.ls/100,W-200), lh=lw*logo.height/logo.width;
-      if(lh>band-40){lh=band-40;lw=lh*logo.width/logo.height;}
-      x.drawImage(logo,(W-lw)/2,top+(band-lh)/2,lw,lh);
-    }
+    if(st.ptag.trim())center(st.ptag.trim(),700,g.tagS,g.tagS*.32,P.tag,g.tagY);
+    lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,g.T,1,940,30),1,P.title,g.labelY);
+    drawInfo(g.infoTop,pfs,P.tag,P.sub,W-200);
+    if(g.logo)x.drawImage(logo,g.logo.x,g.logo.y,g.logo.w,g.logo.h);
   };
   const empty=()=>center('在左側輸入內容',500,40,2,P.sub,g.y+g.h/2+14);
   if(isPhoto){
@@ -242,7 +261,7 @@ async function draw(){
     if(!full)pageHead(st.plabel);
     else if(info.length){
       // full-bleed photo: white lines over a soft dark fade at the bottom (story keeps them above IG's reply bar)
-      const top=(st.psize==='story'?H-300:H-96)-infoH(pfs), y0=top-160, fade=x.createLinearGradient(0,y0,0,H);
+      const top=(story?pz.safeB:H-96)-infoH(pfs), y0=top-160, fade=x.createLinearGradient(0,y0,0,H);
       fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(160/(H-y0),'rgba(0,0,0,.5)');fade.addColorStop(1,'rgba(0,0,0,.65)');
       x.fillStyle=fade;x.fillRect(0,y0,W,H-y0);
       drawInfo(top,pfs,'#fff','#fff',W-160);
@@ -254,7 +273,7 @@ async function draw(){
     // heights at scale 1; everything scales together (字級), and shrinks together when it doesn't fit the box between title and logo (less 30px)
     const B1=!n?0:st.sstyle==='grid'?nr*128+(nr-1)*20:st.sstyle==='table'?n*84:(n-1)*84+60;
     const O1=(pros.length?(st.pist==='none'?44:148)+(n?44:0):0)+(pill?64+(n||pros.length?40:0):0);
-    const u=Math.min(k,(g.h-30)/(B1+O1||1)), rs=u, rowsH=B1*u, others=O1*u;
+    const u=Math.min(k*pz.zoom,(g.h-30)/(B1+O1||1)), rs=u, rowsH=B1*u, others=O1*u;
     const proH=pros.length?(st.pist==='none'?44:148)*u:0, proG=pros.length&&n?44*u:0, pillG=pill&&(n||pros.length)?40*u:0;
     let y=g.y+(g.h-rowsH-others)/2;
     if(n&&st.sstyle==='grid'){
@@ -292,7 +311,7 @@ async function draw(){
       y+=proG;
       if(st.pist==='none'){const t=pros.join('　・　');center(t,700,fit(t,700,36*u,2,W-160,20),2,P.title,y+34*u);}
       else{
-        const cy=y+48*u, sp=(pros.length===4?220:230)*u;
+        const cy=y+48*u, sp=Math.min((pros.length===4?220:230)*u,(W-160-96*u)/Math.max(1,pros.length-1));
         pros.forEach((t,i)=>{const cx=W/2+(i-(pros.length-1)/2)*sp;
           ring(proIcAt(i,t),cx,cy,48*u,st.pist==='fill'?P.accent:P.icon,st.pist==='fill');
           center(t,700,fit(t,700,32*u,2,sp-24,20),2,P.title,cy+100*u,cx);});
@@ -311,7 +330,7 @@ async function draw(){
     const F=parseFeats(), n=F.length, k=st.cs/100, head=st.fnum, no=i=>String(i+1).padStart(2,'0');
     if(st.fstyle==='list'){
       // one full-width row per point: number or icon on the left, name over a one-line description
-      const gap=20, rh=Math.min(160,(g.h-20-(n-1)*gap)/n), fc=Math.max(.8,rh/160)*k, X=80, w=W-160, nf=40*fc, df=30*fc;
+      const gap=20, rh=Math.min(160*pz.zoom,(g.h-20-(n-1)*gap)/n), fc=Math.max(.8,rh/160)*k, X=80, w=W-160, nf=40*fc, df=30*fc;
       const top=g.y+(g.h-(n*rh+(n-1)*gap))/2;
       F.forEach((f,i)=>{const [name,...desc]=f, Y=top+i*(rh+gap), cy=Y+rh/2;
         boxF(X,Y,w,rh,22,P.card);
@@ -324,7 +343,7 @@ async function draw(){
       });
     }else{
       // cards, two per row (one wide card when there is only one); 5–6 points make three shorter rows
-      const cols=n<2?1:2, nr=Math.ceil(n/cols), gap=32, ch=Math.min(360,(g.h-20-(nr-1)*gap)/nr), c=ch/360, fc=Math.max(.75,c)*k;
+      const cols=n<2?1:2, nr=Math.ceil(n/cols), gap=32, ch=Math.min(360*pz.zoom,(g.h-20-(nr-1)*gap)/nr), c=ch/360, fc=Math.max(.75,c)*k;
       const cw=cols===1?W-160:(W-160-gap)/2, nf=40*fc, df=32*fc, top=g.y+(g.h-(nr*ch+(nr-1)*gap))/2;
       F.forEach((f,i)=>{const [name,...desc]=f;
         const r=Math.floor(i/cols), inRow=Math.min(cols,n-r*cols), X=(W-(inRow*cw+(inRow-1)*gap))/2+(i%cols)*(cw+gap), Y=top+r*(ch+gap);
