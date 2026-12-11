@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NF IG 封面產生器</title>
-<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet or feature cards), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
+<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=dc52523b"></head>
@@ -38,6 +38,12 @@
       <label class="f">小標（活動名稱）<input type="text" id="ptag" maxlength="24"></label>
       <label class="f"><span id="plabelL">說明文字</span><input type="text" id="plabel" maxlength="30"></label>
       <label class="f">標題大小 <span id="hsv"></span><input type="range" id="hs" min="40" max="84" step="2"></label>
+    </div>
+    <div id="promoOnly" style="display:grid;gap:18px">
+      <label class="f">折數（例如 8折、79折起、50% OFF、$1999）<input type="text" id="big" maxlength="12"></label>
+      <label class="f">折數大小 <span id="bsv"></span><input type="range" id="bs" min="60" max="130" step="5"></label>
+      <label class="f">說明（期間、條件；留空＝不放）<input type="text" id="msub" maxlength="30"></label>
+      <div id="pmstWrap"><label class="f" style="margin-bottom:6px">說明樣式</label><div class="seg" id="pmst" role="group" aria-label="說明樣式"></div></div>
     </div>
     <label class="f" id="pfWrap">裁切位置（0＝左／上，100＝右／下） <span id="pfv"></span><input type="range" id="pf" min="0" max="100" step="1"></label>
     <div id="specOnly" style="display:grid;gap:18px">
@@ -86,5 +92,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。</p>
 </section>
 </main>
-<script src="js/app.js?v=405b1f65"></script>
+<script src="js/app.js?v=c4d9c1fb"></script>
 </body></html>

@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=dc52523b">
-<link rel="stylesheet" href="css/guide.css?v=f6734150">
+<link rel="stylesheet" href="css/guide.css?v=93e72b34">
 </head>
 <body>
 <header><img src="mark_white.png" alt="NF"><h1>使用教學</h1><a class="help" href="index.html">開始做圖</a></header>
@@ -31,7 +31,7 @@
     <li><span class="n" aria-hidden="true">1</span><div>
       <h3>選「版面」</h3>
       <p>要發什麼就選什麼，不確定就看下面的<a href="#pick">選哪個版面</a>。</p>
-      <img class="shot" src="guide/ui-1-layout.png" width="708" height="375" alt="版面的按鈕：貼文 4:5、貼文 1:1、影片 9:16、分類封面、照片內頁、規格頁、重點頁">
+      <img class="shot" src="guide/ui-1-layout.png" width="708" height="375" alt="版面的按鈕：貼文 4:5、貼文 1:1、影片 9:16、分類封面、照片內頁、規格頁、重點頁、優惠頁">
     </div></li>
     <li><span class="n" aria-hidden="true">2</span><div>
       <h3>選「底色」</h3>
@@ -41,7 +41,7 @@
     <li><span class="n" aria-hidden="true">3</span><div>
       <h3>填文字</h3>
       <p>先按 <span class="ui">分類</span>，標籤會自動帶入；再改 <span class="ui">標題</span> 和 <span class="ui">副標題</span>。標題按 Enter 換行，兩行最好看；字太大就把 <span class="ui">標題大小</span> 往左拉。</p>
-      <p>照片內頁、規格頁、重點頁要填的不一樣，看<a href="#fill">各版面怎麼填</a>。</p>
+      <p>照片內頁、規格頁、重點頁、優惠頁要填的不一樣，看<a href="#fill">各版面怎麼填</a>。</p>
       <img class="shot" src="guide/ui-3-text.png" width="708" height="1082" alt="文字欄位：分類、標籤、標題、副標題、標題大小">
     </div></li>
     <li><span class="n" aria-hidden="true">4</span><div>
@@ -62,11 +62,13 @@
     <figure><img src="guide/ex-photo.jpg" width="440" height="550" alt="照片內頁範例：上面標題，中間照片，下面 Logo"><figcaption><b>照片內頁</b>活動照片、大合照</figcaption></figure>
     <figure><img src="guide/ex-spec.jpg" width="440" height="550" alt="規格頁範例：白底，球拍規格表"><figcaption><b>規格頁</b>球拍等商品的規格</figcaption></figure>
     <figure><img src="guide/ex-feat.jpg" width="440" height="550" alt="重點頁範例：紅底，四張設計重點卡片"><figcaption><b>重點頁</b>商品的設計重點</figcaption></figure>
+    <figure><img src="guide/ex-promo.jpg" width="440" height="550" alt="優惠頁範例：紅底，正中間超大的「8折」，下面是活動期間"><figcaption><b>優惠頁</b>打折、特價、買一送一的廣告圖</figcaption></figure>
   </div>
-  <p class="sub">發限時動態：照片內頁、規格頁、重點頁的「尺寸」選「限時動態 9:16」</p>
+  <p class="sub">發限時動態：照片內頁、規格頁、重點頁、優惠頁的「尺寸」選「限時動態 9:16」</p>
   <div class="gal">
     <figure><img src="guide/ex-photo-story.jpg" width="440" height="782" alt="照片內頁的限時動態版：照片在上，標題和 Logo 在下"><figcaption><b>照片內頁・限時動態</b>照片在上，字在下</figcaption></figure>
     <figure><img src="guide/ex-spec-story.jpg" width="440" height="782" alt="規格頁的限時動態版：黑底，字放大"><figcaption><b>規格頁・限時動態</b>字和內容會放大</figcaption></figure>
+    <figure><img src="guide/ex-promo-story.jpg" width="440" height="782" alt="優惠頁的限時動態版：白底，正中間超大的「8折」"><figcaption><b>優惠頁・限時動態</b>折數在畫面正中間</figcaption></figure>
   </div>
 </section>
 
@@ -87,6 +89,10 @@
     <div><dt>重點頁</dt>
       <dd><span class="ui">設計重點</span> 每行一個，寫成「名稱：說明，說明」，最多 6 個，建議 4 個以內：<span class="eg">舒適防滑手柄：吸汗防滑，握感舒適</span>
       <span class="ui">編號</span> 選 <span class="ui">圖示</span>，可以幫每個重點換不同的圖。</dd></div>
+    <div><dt>優惠頁</dt>
+      <dd><span class="ui">折數</span> 這樣打都可以：<span class="eg">8折　79折起　50% OFF　$1999　買一送一</span>
+      數字會放到最大、放在畫面正中間，旁邊的字（折、折起、% OFF、$）自動縮小；沒有數字的（像買一送一）整段放大。太大或太小就拉 <span class="ui">折數大小</span>。
+      <span class="ui">標題</span> 寫優惠的範圍，例如「全館球拍」。<span class="ui">說明</span> 寫期間或條件，留空就不放；<span class="ui">說明樣式</span> 可以選 <span class="ui">膠囊</span> 或 <span class="ui">文字</span>。</dd></div>
     <div><dt>字太多的時候</dt>
       <dd>放不下時，產生器會自動把字縮小。縮到看不清楚，就刪字或分成兩張。</dd></div>
   </dl>
@@ -97,7 +103,7 @@
   <div class="two">
     <div>
       <ul>
-        <li>照片內頁、規格頁、重點頁：<span class="ui">尺寸</span> 選 <span class="ui">限時動態 9:16</span>。只有文字的限時動態，<span class="ui">版面</span> 選 <span class="ui">影片 9:16</span>。</li>
+        <li>照片內頁、規格頁、重點頁、優惠頁：<span class="ui">尺寸</span> 選 <span class="ui">限時動態 9:16</span>。只有文字的限時動態，<span class="ui">版面</span> 選 <span class="ui">影片 9:16</span>。</li>
         <li>最上面約 220px 會被 IG 的頭像列蓋住，產生器已經把字排在下面，不用自己留空白。</li>
         <li>覺得上下或左右太空、太擠，就拉 <span class="ui">上邊界</span>、<span class="ui">下邊界</span>、<span class="ui">左右邊界</span>。調亂了按 <span class="ui">恢復預設間距</span>。</li>
         <li>照片內頁的限時動態版，照片從最上緣開始，最上面一段會被頭像蓋住。人臉或重點被蓋到，就拉 <span class="ui">裁切位置</span> 往下移。</li>

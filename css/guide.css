@@ -27,7 +27,7 @@ html{scroll-padding-top:16px}
 .gal .round img{border-radius:50%}
 .gal figcaption{font-size:14px;line-height:1.45;color:var(--mute)}
 .gal figcaption b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
-.sub{font-size:16px;color:var(--ink);margin:32px 0 6px;padding-top:20px;border-top:1px solid var(--line);font-weight:700}
+.guide .sub{max-width:none;font-size:16px;color:var(--ink);margin:32px 0 6px;padding-top:20px;border-top:1px solid var(--line);font-weight:700}
 dl.fill{margin:0;display:grid;gap:16px}
 dl.fill dt{font-weight:700;font-size:17px}
 dl.fill dd{margin:4px 0 0}

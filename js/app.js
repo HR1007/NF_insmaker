@@ -1,6 +1,6 @@
 {
 const RED='#C8141C';
-const FMT={post45:{n:'貼文 4:5',wh:[1080,1350]},post11:{n:'貼文 1:1',wh:[1080,1080]},reel:{n:'影片 9:16',wh:[1080,1920]},hl:{n:'分類封面',wh:[1080,1080]},photo:{n:'照片內頁',wh:[1080,1350]},spec:{n:'規格頁',wh:[1080,1350]},feat:{n:'重點頁',wh:[1080,1350]}};
+const FMT={post45:{n:'貼文 4:5',wh:[1080,1350]},post11:{n:'貼文 1:1',wh:[1080,1080]},reel:{n:'影片 9:16',wh:[1080,1920]},hl:{n:'分類封面',wh:[1080,1080]},photo:{n:'照片內頁',wh:[1080,1350]},spec:{n:'規格頁',wh:[1080,1350]},feat:{n:'重點頁',wh:[1080,1350]},promo:{n:'優惠頁',wh:[1080,1350]}};
 const CATS=[['品牌','品牌 BRAND'],['商品','商品 PRODUCT'],['教學','教學 LESSON'],['活動','活動 EVENT'],['Q&A','Q&A'],['無標籤','']];
 const ICON={
  nf:null,
@@ -47,14 +47,16 @@ const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁�
   story:'限時動態最上面約 220px 會被 IG 的頭像列蓋住，文字和 Logo 都排在它下面，最底下只留約 120px；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
   spec:'規格每行一項，用「：」分開名稱和內容。圖示預設依字自動配（耐／防→盾牌、彈→彈簧、控→準心、輕→羽毛、舒適→愛心），可在「優點圖示」逐一改。放不下時整頁內容會一起縮小，所以行數多時「內容字級」放大的空間有限。',
-  feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。'};
+  feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。',
+  promo:'折數裡的數字會放到最大、放在畫面正中間，前後的字（折、折起、% OFF、$）縮小貼在旁邊；沒有數字的字（像買一送一）整段放大。太寬時會自動縮小。'};
 // which state key the page-title box edits, per page layout
-const HK={photo:'plabel',spec:'stitle',feat:'ftitle'};
+const HK={photo:'plabel',spec:'stitle',feat:'ftitle',promo:'mtitle'};
 const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
   info:'off',iaddr:'台南市仁德區民安路一段30號',ihours:'週一至週五 10:00–20:00（週六、日公休）',iphone:'06-260-0560',icon:'paddle',logo:'mark',lpos:'bc',ls:100,
   psize:'p45',mt:220,mb:120,mx:80,pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
   stitle:'規格',specs:'材質：表面高彈玻璃纖維\n內芯：PP 蜂窩芯\n長度：40 cm\n寬度：20 cm\n重量：220 g ± 5 g\n手柄：12.5 cm',pros:'耐用、彈性佳、好控制',pill:'適合初學者、學校教學使用',
   ftitle:'設計重點',feats:'高彈玻璃纖維表面：強化擊球感，耐磨耐用\nPP 蜂窩芯內芯：輕量高彈，穩定抗震\n舒適防滑手柄：吸汗防滑，握感舒適\n邊框防護設計：保護拍框，延長使用壽命',
+  mtitle:'全館球拍',big:'8折',msub:'12/1–12/31・部分商品除外',bs:100,pmst:'pill',
   hs:58,cs:100,box:'fill',sstyle:'pill',pist:'line',pst:'fill',fstyle:'card',fnum:'num',proIc:[],featIc:[]};
 const lines=s=>s.split('\n').map(l=>l.trim()).filter(Boolean);
 const splitKV=l=>{const m=l.match(/^(.*?)[：:](.*)$/);return m?[m[1].trim(),m[2].trim()]:['',l];};
@@ -112,11 +114,12 @@ function syncCtl(){
   $('pText').classList.toggle('hide',full);
   $('specOnly').classList.toggle('hide',f!=='spec');
   $('featOnly').classList.toggle('hide',f!=='feat');
+  $('promoOnly').classList.toggle('hide',f!=='promo');
   $('pageDetail').classList.toggle('hide',f!=='spec'&&f!=='feat');
   $('logoCtl').classList.toggle('hide',hl||full);
   $('lposWrap').classList.toggle('hide',pg);   // page layouts always centre the logo in their bottom band
   $('iconCtl').classList.toggle('hide',!hl);
-  if(pg){$('plabelL').textContent=ph?'說明文字':'頁面標題';$('plabel').value=st[HK[f]];}
+  if(pg){$('plabelL').textContent=ph?'說明文字':f==='promo'?'標題（例如 全館球拍）':'頁面標題';$('plabel').value=st[HK[f]];}
   $('hint').textContent=(pg&&st.psize==='story'?HINT.story+(ph?HINT.storyPhoto:'')+' ':'')+(HINT[f]||HINT.def);
 }
 seg($('fmt'),Object.entries(FMT).map(([k,v])=>[k,v.n]),'fmt',syncCtl);
@@ -148,7 +151,9 @@ seg($('pst'),[['fill','實心'],['line','外框']],'pst');
 seg($('fstyle'),[['card','卡片 2 欄'],['list','直式清單']],'fstyle');
 seg($('fnum'),[['num','數字 01'],['icon','圖示'],['none','不顯示']],'fnum',syncPickers);
 seg($('box'),[['fill','實心底'],['line','外框線']],'box');
-for(const [k,u] of [['hs',''],['cs','%'],['mt','px'],['mb','px'],['mx','px']]){$(k).value=st[k];$(k+'v').textContent=st[k]+u;
+seg($('pmst'),[['pill','膠囊'],['text','文字']],'pmst');
+for(const k of ['big','msub']){$(k).value=st[k];$(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});}
+for(const [k,u] of [['hs',''],['cs','%'],['bs','%'],['mt','px'],['mb','px'],['mx','px']]){$(k).value=st[k];$(k+'v').textContent=st[k]+u;
   $(k).addEventListener('input',()=>{st[k]=+$(k).value;$(k+'v').textContent=st[k]+u;draw();});}
 $('gapReset').addEventListener('click',()=>{for(const k in GAP_DEF){st[k]=GAP_DEF[k];$(k).value=st[k];$(k+'v').textContent=st[k]+'px';}draw();});
 syncPickers();
@@ -180,7 +185,7 @@ syncCtl();
 let seq=0;
 async function draw(){
   const my=++seq;
-  const text=[st.tag,st.title,st.sub,st.iaddr,st.ihours,st.iphone,st.ptag,st.plabel,st.stitle,st.ftitle,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
+  const text=[st.tag,st.title,st.sub,st.iaddr,st.ihours,st.iphone,st.ptag,st.plabel,st.stitle,st.ftitle,st.mtitle,st.big,st.msub,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
   try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,text)));}catch(e){}
   const P=PAL[st.theme], red=P.dark, inkC=P.icon, hl=st.fmt==='hl', isPhoto=st.fmt==='photo', full=isPhoto&&st.pmode==='full', isPage=st.fmt in HK;
   // 門市資訊 lines go on every layout but the highlight cover
@@ -361,6 +366,26 @@ async function draw(){
       });
     }
     if(!n)empty();
+  }else if(st.fmt==='promo'){
+    pageHead(st.mtitle);
+    // the number in 折數 is drawn huge; words before / after it (折, 折起, % OFF, $) at a third of that size on the same baseline
+    const big=st.big.trim(), sub=st.msub.trim(), m=big.match(/^(\D*?)\s*(\d+(?:\.\d+)?)\s*(.*)$/), room=W-2*mx;
+    const parts=m?[[m[1],.34],[m[2],1],[m[3],.34]].filter(([t])=>t):big?[[big,1]]:[];
+    const sp=s=>s*.04, widthAt=s=>parts.reduce((a,[t,f])=>{setF(900,s*f,0);return a+x.measureText(t).width;},0)+sp(s)*(parts.length-1);
+    let s=(story?600:520)*st.bs/100; if(parts.length){const w0=widthAt(s); if(w0>room)s*=room/w0;}
+    const mainT=m?m[2]:big; setF(900,s,0); const mm=x.measureText(mainT||'0'), asc=mm.actualBoundingBoxAscent, desc=mm.actualBoundingBoxDescent;
+    const sf=story?44:40, sh=sub?(st.pmst==='pill'?sf*1.9:sf*1.3):0, gap=sub?Math.max(36,s*.1):0;
+    // centre the number on the canvas, then keep number + 說明 inside the content box
+    let top=H/2-(asc+desc)/2; if(parts.length){top=Math.min(top,g.y+g.h-(asc+desc+gap+sh));top=Math.max(top,g.y);}else top=g.y+(g.h-sh)/2-gap;
+    const base=top+asc;
+    let X=(W-widthAt(s))/2;
+    parts.forEach(([t,f])=>{setF(900,s*f,0);x.fillStyle=P.title;x.fillText(t,X,base);X+=x.measureText(t).width+sp(s);});
+    if(sub){
+      const y=(parts.length?base+desc:top)+gap, f=fit(sub,700,sf,2,room-(st.pmst==='pill'?sf*2.4:0),20);
+      if(st.pmst==='pill'){setF(700,f,2);const pw=Math.min(room,x.measureText(sub).width+f*2.4), hh=f*1.9;rr((W-pw)/2,y,pw,hh,hh/2,P.accent);center(sub,700,f,2,P.accentTxt,y+hh/2+f*.37);}
+      else center(sub,700,f,2,P.sub,y+f*.95);
+    }
+    if(!parts.length&&!sub)empty();
   }else if(hl){
     if(st.icon==='nf'){const s=400,h=s*mark.height/mark.width;x.drawImage(mark,(W-s)/2,(H-h)/2,s,h);}
     else{const s=500;x.drawImage(icon,(W-s)/2,(H-s)/2,s,s);}
@@ -402,6 +427,7 @@ $('save').addEventListener('click',async()=>{
   const sz=st.fmt in HK&&st.psize==='story'?'_限時動態':'';
   const name=(st.fmt==='hl'?`NF_分類封面_${ICON_N[st.icon]}_${PAL[st.theme].n}`
     :st.fmt==='photo'?`NF_照片內頁${sz}_${(st.pmode==='full'?'':st.plabel.trim())||photoName||'照片'}`
+    :st.fmt==='promo'?`NF_優惠頁${sz}_${[st.mtitle.trim(),st.big.trim()].filter(Boolean).join('_')||'優惠'}`
     :st.fmt==='spec'||st.fmt==='feat'?`NF_${FMT[st.fmt].n}${sz}_${[st.ptag.trim(),st[HK[st.fmt]].trim()].filter(Boolean).join('_')||FMT[st.fmt].n}`
     :`NF_${FMT[st.fmt].n.replace(/[ :]/g,'')}_${(st.title.split('\n')[0]||'封面').trim()}`).replace(/[\\/:*?"<>|]/g,'')+'.png';
   // inside Claude the page is sandboxed and saves through the downloads capability; on an ordinary web host a plain link download works
