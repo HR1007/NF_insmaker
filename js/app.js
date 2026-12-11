@@ -58,7 +58,7 @@ const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁�
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
   spec:'規格每行一項，用「：」分開名稱和內容。圖示預設依字自動配（耐／防→盾牌、彈→彈簧、控→準心、輕→羽毛、舒適→愛心），可在「優點圖示」逐一改。放不下時整頁內容會一起縮小，所以行數多時「內容字級」放大的空間有限。',
   feat:'每行一個重點，用「：」分開名稱和說明；卡片版用「，」分成兩行，清單版排成一行。編號選「圖示」可逐一換圖。',
-  promo:'折數裡的數字會放到最大、放在畫面正中間，前後的字（折、折起、% OFF、$）縮小貼在旁邊；沒有數字的字（像買一送一）整段放大。太寬時會自動縮小。'};
+  promo:'折數裡的數字會放到最大，前後的字（折、折起、% OFF、$）縮小貼在旁邊；沒有數字的字（像買一送一）整段放大。太寬時會自動縮小。標題、折數、說明、Logo 之間的空白一樣大，所以折數會在標題和說明的正中間。'};
 // which state key the page-title box edits, per page layout
 const HK={photo:'plabel',spec:'stitle',feat:'ftitle',promo:'mtitle'};
 const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
@@ -305,12 +305,15 @@ async function draw(){
     setF(500,f,1); const tw=x.measureText(s).width, x0=(W-(is+gap+tw))/2;
     x.save();x.strokeStyle=ic;x.lineWidth=fs*.1;x.lineCap='round';x.lineJoin='round';infoPath(x,k,x0+is/2,cy,is);x.restore();
     left(s,500,f,1,tc,x0+is+gap,cy+f*.36);});
-  // shared by photo (frame), spec and feature pages: tag, title, 門市資訊 and logo where g put them
+  // shared by photo (frame), spec, feature and promo pages: tag, title, 門市資訊 and logo where g put them.
+  // Returns how far down the painted tag / title reaches (null when there is neither); the promo page spaces from it
   const pageHead=lb=>{
-    if(st.ptag.trim())center(st.ptag.trim(),700,g.tagS,g.tagS*.32,P.tag,g.tagY);
-    lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,g.T,1,W-2*mx+20,30),1,P.title,g.labelY);
+    let bottom=null; const tg=st.ptag.trim();
+    if(tg){center(tg,700,g.tagS,g.tagS*.32,P.tag,g.tagY);bottom=g.tagY+x.measureText(tg).actualBoundingBoxDescent;}
+    lb=lb.trim(); if(lb){center(lb,900,fit(lb,900,g.T,1,W-2*mx+20,30),1,P.title,g.labelY);bottom=g.labelY+x.measureText(lb).actualBoundingBoxDescent;}
     drawInfo(g.infoTop,pfs,P.tag,P.sub,W-2*mx-40);
     if(g.logo)x.drawImage(logo,g.logo.x,g.logo.y,g.logo.w,g.logo.h);
+    return bottom;
   };
   const empty=()=>center('在左側輸入內容',500,40,2,P.sub,g.y+g.h/2+14);
   if(isPhoto){
@@ -424,13 +427,14 @@ async function draw(){
     }
     if(!n)empty();
   }else if(st.fmt==='promo'){
-    pageHead(st.mtitle);
+    const head=pageHead(st.mtitle);
     // the number in 折數 is drawn huge; words before / after it (折, 折起, % OFF, $) at a third of that size on the same baseline
     const big=st.big.trim(), subs=st.msub.split('\n').map(t=>t.trim()).filter(Boolean), m=big.match(/^(\D*?)\s*(\d+(?:\.\d+)?)\s*(.*)$/), room=W-2*mx;
     const parts=m?[[m[1],.34],[m[2],1],[m[3],.34]].filter(([t])=>t):big?[[big,1]]:[];
     const sp=s=>s*.04, widthAt=s=>parts.reduce((a,[t,f])=>{setF(900,s*f,0);return a+x.measureText(t).width;},0)+sp(s)*(parts.length-1);
     let s=(story?600:520)*st.bs/100; if(parts.length){const w0=widthAt(s); if(w0>room)s*=room/w0;}
-    const mainT=m?m[2]:big, vm=s=>{setF(900,s,0);const mm=x.measureText(mainT||'0');return [mm.actualBoundingBoxAscent,mm.actualBoundingBoxDescent];};
+    // ink box of the whole 折數 line, not just the digits: 折 and the tail of a $ reach below them
+    const vm=s=>parts.reduce(([a,d],[t,f])=>{setF(900,s*f,0);const mm=x.measureText(t);return [Math.max(a,mm.actualBoundingBoxAscent),Math.max(d,mm.actualBoundingBoxDescent)];},[0,0]);
     let [asc,desc]=vm(s);
     // 說明: one line per row (a pill each, or plain text), all at one size that lets the longest fit
     const pill=st.pmst==='pill', sf=story?44:40;
@@ -441,13 +445,20 @@ async function draw(){
       if(asc+desc+shAt(sfz)>fitH){s*=Math.max(.6,(fitH-shAt(sfz))/(asc+desc));[asc,desc]=vm(s);
         if(asc+desc+shAt(sfz)>fitH)sfz=Math.max(16,sfz*(fitH-asc-desc)/shAt(sfz));}}
     else if(subs.length&&shAt(sfz)>g.h)sfz*=g.h/shAt(sfz);
-    const lh=pill?sfz*1.9:sfz*1.3, lg=pill?sfz*.5:sfz*.35, sh=shAt(sfz), gap=subs.length?Math.max(36,s*.1):0;
-    // centre the number on the canvas, then keep number + 說明 inside the content box
-    let top=H/2-(asc+desc)/2; if(parts.length){top=Math.min(top,g.y+g.h-(asc+desc+gap+sh));top=Math.max(top,g.y);}else top=g.y+(g.h-sh)/2-gap;
-    const base=top+asc;
-    let X=(W-widthAt(s))/2;
-    parts.forEach(([t,f])=>{setF(900,s*f,0);x.fillStyle=P.title;x.fillText(t,X,base);X+=x.measureText(t).width+sp(s);});
-    let y=(parts.length?base+desc:top)+gap;
+    const lh=pill?sfz*1.9:sfz*1.3, lg=pill?sfz*.5:sfz*.35, sh=shAt(sfz);
+    // plain-text 說明 is painted inside its line boxes: from the first line's ink top to the last line's ink bottom
+    const ink=t=>{setF(700,sfz,2);const mm=x.measureText(t);return [mm.actualBoundingBoxAscent,mm.actualBoundingBoxDescent];};
+    const sTop=subs.length&&!pill?sfz*.95-ink(subs[0])[0]:0, sBot=subs.length&&!pill?lh-sfz*.95-ink(subs[subs.length-1])[1]:0;
+    // equal gaps from the title down to the logo (or 門市資訊): title, gap, 折數, gap, 說明, gap, logo,
+    // so 折數 sits halfway between the title and 說明. With no tag or title the gaps start at the top of the safe area
+    const above=head??(story?st.mt:0), below=info.length?g.infoTop:g.logo?g.logo.y:g.y+g.h;
+    const blocks=[parts.length?asc+desc:0,subs.length?sh-sTop-sBot:0].filter(h=>h>0);
+    const gp=(below-above-blocks.reduce((a,h)=>a+h,0))/(blocks.length+1);
+    let y=above+gp;
+    if(parts.length){const base=y+asc;let X=(W-widthAt(s))/2;
+      parts.forEach(([t,f])=>{setF(900,s*f,0);x.fillStyle=P.title;x.fillText(t,X,base);X+=x.measureText(t).width+sp(s);});
+      y=base+desc+gp;}
+    y-=sTop;
     for(const t of subs){
       if(pill){setF(700,sfz,2);const pw=Math.min(room,x.measureText(t).width+sfz*2.4);rr((W-pw)/2,y,pw,lh,lh/2,P.accent);center(t,700,sfz,2,P.accentTxt,y+lh/2+sfz*.37);}
       else center(t,700,sfz,2,P.sub,y+sfz*.95);
