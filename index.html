@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NF IG 封面產生器</title>
-<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet or feature cards), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and text covers can add a line of store details (address, hours, phone). Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
+<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet or feature cards), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css"></head>
@@ -22,12 +22,6 @@
     <label class="f">標題（換行＝分行，建議 2 行）<textarea id="title"></textarea></label>
     <label class="f">副標題<input type="text" id="sub" maxlength="30"></label>
     <label class="f">標題大小 <span id="tsv"></span><input type="range" id="ts" min="72" max="150" step="2"></label>
-    <div><label class="f" style="margin-bottom:6px">門市資訊</label><div class="seg" id="info" role="group" aria-label="門市資訊"></div></div>
-    <div id="infoOpts" class="hide" style="display:grid;gap:18px">
-      <label class="f">地址（留空＝不放這行）<input type="text" id="iaddr" maxlength="40"></label>
-      <label class="f">營業時間（留空＝不放這行）<input type="text" id="ihours" maxlength="40"></label>
-      <label class="f">電話（留空＝不放這行）<input type="text" id="iphone" maxlength="30"></label>
-    </div>
   </div>
   <div id="pageCtl" class="hide" style="display:grid;gap:18px">
     <div id="photoOnly" style="display:grid;gap:18px">
@@ -60,6 +54,14 @@
     <div id="pageDetail" style="display:grid;gap:18px">
       <div><label class="f" style="margin-bottom:6px">方框樣式</label><div class="seg" id="box" role="group" aria-label="方框樣式"></div></div>
       <label class="f">內容字級 <span id="csv"></span><input type="range" id="cs" min="80" max="125" step="5"></label>
+    </div>
+  </div>
+  <div id="infoCtl" style="display:grid;gap:18px">
+    <div><label class="f" style="margin-bottom:6px">門市資訊</label><div class="seg" id="info" role="group" aria-label="門市資訊"></div></div>
+    <div id="infoOpts" class="hide" style="display:grid;gap:18px">
+      <label class="f">地址（留空＝不放這行）<input type="text" id="iaddr" maxlength="40"></label>
+      <label class="f">營業時間（留空＝不放這行）<input type="text" id="ihours" maxlength="40"></label>
+      <label class="f">電話（留空＝不放這行）<input type="text" id="iphone" maxlength="30"></label>
     </div>
   </div>
   <div id="logoCtl" style="display:grid;gap:18px">

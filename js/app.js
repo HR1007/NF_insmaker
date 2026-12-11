@@ -103,6 +103,7 @@ function syncCtl(){
   const f=st.fmt, hl=f==='hl', ph=f==='photo', pg=f in HK, full=ph&&st.pmode==='full';
   $('sizeCtl').classList.toggle('hide',!pg);
   $('textCtl').classList.toggle('hide',hl||pg);
+  $('infoCtl').classList.toggle('hide',hl);
   $('pageCtl').classList.toggle('hide',!pg);
   $('photoOnly').classList.toggle('hide',!ph);
   $('pfWrap').classList.toggle('hide',!ph);
@@ -179,7 +180,12 @@ async function draw(){
   const text=[st.tag,st.title,st.sub,st.iaddr,st.ihours,st.iphone,st.ptag,st.plabel,st.stitle,st.ftitle,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
   try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,text)));}catch(e){}
   const P=PAL[st.theme], red=P.dark, inkC=P.icon, hl=st.fmt==='hl', isPhoto=st.fmt==='photo', full=isPhoto&&st.pmode==='full', isPage=st.fmt in HK;
-  const ph=photo, g=PSIZE[st.psize];
+  // 門市資訊 lines go on every layout but the highlight cover
+  const info=st.info==='on'&&!hl?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
+  const infoH=fs=>info.length?(info.length-1)*fs*1.75+fs:0;
+  // pages: the lines sit between the content box and the logo band, so the box gives up their height (plus a 40px gap)
+  const ph=photo, g0=PSIZE[st.psize], pfs=st.psize==='story'?30:28;
+  const g={...g0,h:g0.h-(isPage&&!full&&info.length?infoH(pfs)+40:0)};
   // load every image before touching the shared canvas, so a slower older draw can't paint over a newer one
   const [mark,logo,icon]=await Promise.all([
     img(logoSrc('mark',red)),
@@ -203,12 +209,19 @@ async function draw(){
     x.beginPath();x.arc(0,0,48,0,Math.PI*2);
     if(filled){x.fillStyle=c;x.fill();x.strokeStyle=P.accentTxt;}else{x.strokeStyle=c;x.stroke();}
     proPath(x,k,0,0);x.restore();};
+  // 門市資訊: centred lines, icon then text; top = top of the first line
+  const drawInfo=(top,fs,ic,tc,maxW)=>info.forEach(([k,s],i)=>{
+    const cy=top+fs/2+i*fs*1.75, is=fs*1.05, gap=fs*.45, f=fit(s,500,fs,1,maxW-is-gap,16);
+    setF(500,f,1); const tw=x.measureText(s).width, x0=(W-(is+gap+tw))/2;
+    x.save();x.strokeStyle=ic;x.lineWidth=fs*.1;x.lineCap='round';x.lineJoin='round';infoPath(x,k,x0+is/2,cy,is);x.restore();
+    left(s,500,f,1,tc,x0+is+gap,cy+f*.36);});
   // shared by photo (frame), spec and feature pages: tag + title on top, logo centred in the band under the content
   const pageHead=lb=>{
     if(st.ptag.trim())center(st.ptag.trim(),700,30,9.6,P.tag,g.tagY);
     lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,st.hs,1,940,30),1,P.title,g.labelY+(st.hs-58)*.6);
+    drawInfo(g.y+g.h+40,pfs,P.tag,P.sub,W-200);
     if(logo){
-      const top=g.y+g.h, band=g.band;
+      const top=g0.y+g0.h, band=g0.band;
       let lw=Math.min(PLOGO_W*LOGO[st.logo].f*st.ls/100,W-200), lh=lw*logo.height/logo.width;
       if(lh>band-40){lh=band-40;lw=lh*logo.width/logo.height;}
       x.drawImage(logo,(W-lw)/2,top+(band-lh)/2,lw,lh);
@@ -227,6 +240,13 @@ async function draw(){
       center('選一張照片',500,44,2,red?'rgba(255,255,255,.8)':'#8a8885',by+bh/2+16);
     }
     if(!full)pageHead(st.plabel);
+    else if(info.length){
+      // full-bleed photo: white lines over a soft dark fade at the bottom (story keeps them above IG's reply bar)
+      const top=(st.psize==='story'?H-300:H-96)-infoH(pfs), y0=top-160, fade=x.createLinearGradient(0,y0,0,H);
+      fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(160/(H-y0),'rgba(0,0,0,.5)');fade.addColorStop(1,'rgba(0,0,0,.65)');
+      x.fillStyle=fade;x.fillRect(0,y0,W,H-y0);
+      drawInfo(top,pfs,'#fff','#fff',W-160);
+    }
   }else if(st.fmt==='spec'){
     pageHead(st.stitle);
     const rows=parseSpecs(), pros=parsePros(), pill=st.pill.trim(), n=rows.length, k=st.cs/100, nr=Math.ceil(n/2), hasK=rows.some(([t])=>t);
@@ -337,20 +357,14 @@ async function draw(){
     if(logo){const lw=Math.min(mw*LOGO[st.logo].f*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
       L={w:lw,h:lh,x:hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2,y:v==='t'?vm:H-vm-lh};}
     // 門市資訊: centred lines just above a bottom logo, or at the bottom margin when the logo is on top or off
-    const info=st.info==='on'?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
-    const fs=30*sc, pitch=fs*1.75, infoTop=(L&&v==='b'?L.y-44*sc:H-vm)-(info.length?(info.length-1)*pitch+fs:0);
+    const fs=30*sc, infoTop=(L&&v==='b'?L.y-44*sc:H-vm)-infoH(fs);
     let y={post45:H*.44,post11:H*.43,reel:H*.46}[st.fmt]-tot/2;
     if(info.length)y=Math.min(y,infoTop-G-tot);
     for(const i of items){y+=i.g;
       if(i.bar){x.fillStyle=P.bar;x.beginPath();x.roundRect((W-bw)/2,y,bw,bh,bh/2);x.fill();}
       else{font(i.w,i.s,i.ls);x.fillStyle=i.c;x.fillText(i.t,W/2-(i.k.l+i.k.r)/2,y+i.k.a);}
       y+=i.h;}
-    info.forEach(([ic,s],i)=>{
-      const cy=infoTop+fs/2+i*pitch, is=fs*1.05, gap=fs*.45, f=fit(s,500,fs,1,W-2*hm-is-gap,16);
-      setF(500,f,1); const tw=x.measureText(s).width, x0=(W-(is+gap+tw))/2;
-      x.save();x.strokeStyle=P.tag;x.lineWidth=fs*.1;x.lineCap='round';x.lineJoin='round';infoPath(x,ic,x0+is/2,cy,is);x.restore();
-      left(s,500,f,1,P.sub,x0+is+gap,cy+f*.36);
-    });
+    drawInfo(infoTop,fs,P.tag,P.sub,W-2*hm);
     if(L)x.drawImage(logo,L.x,L.y,L.w,L.h);
   }
   if(my!==seq)return;
