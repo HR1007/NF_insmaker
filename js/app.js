@@ -13,7 +13,17 @@ const ICON_N={nf:'關於我們',paddle:'商品',book:'教學',calendar:'活動',
 const ICON_DY={book:-2.4,calendar:1,qa:-1};
 // f = width relative to the plain NF mark, so each lockup reads at a similar weight
 const LOGO={mark:{n:'NF 標誌',f:1},stack:{n:'標誌＋英文',f:1.45},slogan:{n:'標語',f:3.3},wide:{n:'橫式全名',f:4.6},none:{n:'不放',f:0}};
-const logoSrc=(k,onDark)=>`${k==='mark'?'mark':'logo_'+k}_${onDark?'white':'red'}.png`;
+// 自訂 Logo (festive versions etc.): uploaded on this device and kept in this browser only, as data URLs under LKEY
+const LKEY='nf.customLogos', LMAX=8;
+let custom=[];
+try{custom=JSON.parse(localStorage.getItem(LKEY)||'[]').filter(c=>c&&c.id&&c.src);}catch(e){}
+const customOf=k=>custom.find(c=>'c'+c.id===k);
+const saveCustom=()=>{try{localStorage.setItem(LKEY,JSON.stringify(custom));return true;}catch(e){return false;}};
+// an uploaded logo is one file for every background; the presets switch to their white files on red and black
+const logoSrc=(k,onDark)=>{const c=customOf(k);return c?c.src:`${k==='mark'?'mark':'logo_'+k}_${onDark?'white':'red'}.png`;};
+// width factor of the logo in use. An uploaded one keeps the preset rule of a similar height:
+// squarish ones about 1.2 x the mark's width unit tall, wide ones about the plain mark's height
+const logoF=i=>{if(LOGO[st.logo])return LOGO[st.logo].f;const a=i.width/i.height;return a*(a<=1.5?1.2:a>=4?.95:1.2-.1*(a-1.5));};
 // per background: canvas colours; dark = use the white logo files
 // card/chip = boxes on spec + feature pages; accent = highlight pill and card numbers
 // line = table rules and outlined boxes
@@ -165,9 +175,56 @@ $('pfile').addEventListener('change',()=>{
   i.onerror=()=>{URL.revokeObjectURL(u);$('msg').textContent='這個檔案讀不到。iPhone 的 HEIC 請先轉成 JPG 再選。';};
   i.src=u;
 });
-seg($('logo'),Object.entries(LOGO).map(([k,v])=>[k,`<span class="sw${k==='none'?' none':''}">${k==='none'?'無':`<img alt="" data-k="${k}">`}</span>${v.n}`]),'logo',v=>$('logoOpts').classList.toggle('hide',v==='none'));
+// Logo 樣式: presets, then this browser's uploaded logos, then 不放 and the 新增 Logo tile; rebuilt when the uploads change
 const syncLogoSw=()=>{const r=PAL[st.theme].dark;$('logo').dataset.theme=st.theme;$('logo').querySelectorAll('img[data-k]').forEach(i=>i.src=logoSrc(i.dataset.k,r));};
-seg($('theme'),Object.entries(PAL).map(([k,v])=>[k,v.n]),'theme',syncLogoSw);syncLogoSw();
+const syncLogo=()=>{
+  $('logo').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.logo));
+  $('logoOpts').classList.toggle('hide',st.logo==='none');
+  const c=customOf(st.logo); $('lcustom').classList.toggle('hide',!c); ldelReset();
+  if(c)$('lnote').textContent=(c.opaque?'這張圖沒有透明背景，會帶著底色方框；去背的 PNG 效果最好。':'')+'自訂 Logo 只存在這台裝置的瀏覽器，換手機或清除瀏覽資料就要重新上傳。';
+};
+function logoGrid(){
+  const opts=[...Object.entries(LOGO).filter(([k])=>k!=='none').map(([k,v])=>[k,v.n]),...custom.map(c=>['c'+c.id,c.name]),['none',LOGO.none.n]];
+  $('logo').innerHTML=opts.map(([k,n])=>`<button type="button" data-v="${k}"${customOf(k)?` class="cu" title="${esc(n)}"`:''}><span class="sw${k==='none'?' none':''}">${k==='none'?'無':`<img alt="" data-k="${k}">`}</span><span class="ln">${esc(n)}</span></button>`).join('')
+    +(custom.length<LMAX?'<button type="button" class="add" data-add="1"><span class="sw none">＋</span><span class="ln">新增 Logo</span></button>':'');
+  syncLogoSw(); syncLogo();
+}
+const setLogo=v=>{st.logo=v;syncLogo();draw();};
+$('logo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add)$('lfile').click();else setLogo(b.dataset.v);});
+// redraw an upload trimmed to its visible pixels, at most 1000px on the long side; opaque images are stored as JPEG to save space
+function logoData(i){
+  let w=i.naturalWidth, h=i.naturalHeight; if(!w||!h)return null;
+  const k=Math.min(1,2000/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const cx=c.getContext('2d'); cx.drawImage(i,0,0,w,h);
+  const d=cx.getImageData(0,0,w,h).data; let l=w,t=h,r=-1,b=-1,opaque=true;
+  for(let y=0;y<h;y++)for(let X=0;X<w;X++){const a=d[(y*w+X)*4+3];if(a<255)opaque=false;if(a>8){if(X<l)l=X;if(X>r)r=X;if(y<t)t=y;if(y>b)b=y;}}
+  if(r<0)return null;
+  const tw=r-l+1, th=b-t+1, k2=Math.min(1,1000/Math.max(tw,th)), o=document.createElement('canvas');
+  o.width=Math.round(tw*k2); o.height=Math.round(th*k2); o.getContext('2d').drawImage(c,l,t,tw,th,0,0,o.width,o.height);
+  return {src:opaque?o.toDataURL('image/jpeg',.92):o.toDataURL('image/png'),opaque};
+}
+$('lfile').addEventListener('change',()=>{
+  const f=$('lfile').files[0]; $('lfile').value=''; if(!f)return;
+  const i=new Image(), u=URL.createObjectURL(f);
+  i.onload=()=>{URL.revokeObjectURL(u);
+    const d=logoData(i); if(!d){$('msg').textContent='這張圖是全透明的，看不到內容，請換一張。';return;}
+    const c={id:Date.now().toString(36),name:f.name.replace(/\.[^.]+$/,'').trim().slice(0,20)||'自訂 Logo',...d};
+    custom.push(c); const ok=saveCustom(); logoGrid(); setLogo('c'+c.id);
+    $('msg').textContent=ok?'':'Logo 檔案太大，存不進這個瀏覽器：這次可以用，重新整理後就會不見。可以先把圖片縮小再上傳。';
+  };
+  i.onerror=()=>{URL.revokeObjectURL(u);$('msg').textContent='這個檔案讀不到，請用 PNG 或 JPG。';};
+  i.src=u;
+});
+// 移除 asks for a second tap instead of a dialog (dialogs are blocked inside Claude)
+let ldelT=0;
+function ldelReset(){clearTimeout(ldelT);ldelT=0;$('ldel').textContent='移除這個 Logo';}
+$('ldel').addEventListener('click',()=>{
+  const c=customOf(st.logo); if(!c)return;
+  if(!ldelT){$('ldel').textContent='再按一次確認移除';ldelT=setTimeout(ldelReset,4000);return;}
+  custom=custom.filter(o=>o!==c); delete cache[c.src]; saveCustom(); st.logo='mark'; logoGrid(); draw();
+});
+logoGrid();
+seg($('theme'),Object.entries(PAL).map(([k,v])=>[k,v.n]),'theme',syncLogoSw);
 seg($('lpos'),LPOS,'lpos');
 $('ls').value=st.ls;$('lsv').textContent=st.ls+'%';
 $('ls').addEventListener('input',()=>{st.ls=+$('ls').value;$('lsv').textContent=st.ls+'%';draw();});
@@ -205,7 +262,7 @@ async function draw(){
   const g=(()=>{
     if(!isPage)return null;
     const tag=st.ptag.trim(), lb=st[HK[st.fmt]].trim(), iH=infoH(pfs);
-    const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*LOGO[st.logo].f*st.ls/100,W-2*mx-40), h=w*logo.height/logo.width;
+    const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*logoF(logo)*st.ls/100,W-2*mx-40), h=w*logo.height/logo.width;
       if(h>max){h=max;w=h*logo.width/logo.height;}return {w,h,x:(W-w)/2};};
     if(!story){
       // 4:5: fixed rows; logo centred in the 240px band under the box; 門市資訊 takes its height (plus a 40px gap) from the box
@@ -369,23 +426,34 @@ async function draw(){
   }else if(st.fmt==='promo'){
     pageHead(st.mtitle);
     // the number in 折數 is drawn huge; words before / after it (折, 折起, % OFF, $) at a third of that size on the same baseline
-    const big=st.big.trim(), sub=st.msub.trim(), m=big.match(/^(\D*?)\s*(\d+(?:\.\d+)?)\s*(.*)$/), room=W-2*mx;
+    const big=st.big.trim(), subs=st.msub.split('\n').map(t=>t.trim()).filter(Boolean), m=big.match(/^(\D*?)\s*(\d+(?:\.\d+)?)\s*(.*)$/), room=W-2*mx;
     const parts=m?[[m[1],.34],[m[2],1],[m[3],.34]].filter(([t])=>t):big?[[big,1]]:[];
     const sp=s=>s*.04, widthAt=s=>parts.reduce((a,[t,f])=>{setF(900,s*f,0);return a+x.measureText(t).width;},0)+sp(s)*(parts.length-1);
     let s=(story?600:520)*st.bs/100; if(parts.length){const w0=widthAt(s); if(w0>room)s*=room/w0;}
-    const mainT=m?m[2]:big; setF(900,s,0); const mm=x.measureText(mainT||'0'), asc=mm.actualBoundingBoxAscent, desc=mm.actualBoundingBoxDescent;
-    const sf=story?44:40, sh=sub?(st.pmst==='pill'?sf*1.9:sf*1.3):0, gap=sub?Math.max(36,s*.1):0;
+    const mainT=m?m[2]:big, vm=s=>{setF(900,s,0);const mm=x.measureText(mainT||'0');return [mm.actualBoundingBoxAscent,mm.actualBoundingBoxDescent];};
+    let [asc,desc]=vm(s);
+    // 說明: one line per row (a pill each, or plain text), all at one size that lets the longest fit
+    const pill=st.pmst==='pill', sf=story?44:40;
+    let sfz=subs.length?Math.min(...subs.map(t=>fit(t,700,sf,2,room-(pill?sf*2.4:0),20))):sf;
+    const shAt=z=>subs.length?subs.length*(pill?z*1.9:z*1.3)+(subs.length-1)*(pill?z*.5:z*.35):0;
+    // too many lines for the content box: the number gives up at most 40% of its size, then the lines get smaller
+    if(parts.length&&subs.length){const fitH=g.h-Math.max(36,s*.1);
+      if(asc+desc+shAt(sfz)>fitH){s*=Math.max(.6,(fitH-shAt(sfz))/(asc+desc));[asc,desc]=vm(s);
+        if(asc+desc+shAt(sfz)>fitH)sfz=Math.max(16,sfz*(fitH-asc-desc)/shAt(sfz));}}
+    else if(subs.length&&shAt(sfz)>g.h)sfz*=g.h/shAt(sfz);
+    const lh=pill?sfz*1.9:sfz*1.3, lg=pill?sfz*.5:sfz*.35, sh=shAt(sfz), gap=subs.length?Math.max(36,s*.1):0;
     // centre the number on the canvas, then keep number + 說明 inside the content box
     let top=H/2-(asc+desc)/2; if(parts.length){top=Math.min(top,g.y+g.h-(asc+desc+gap+sh));top=Math.max(top,g.y);}else top=g.y+(g.h-sh)/2-gap;
     const base=top+asc;
     let X=(W-widthAt(s))/2;
     parts.forEach(([t,f])=>{setF(900,s*f,0);x.fillStyle=P.title;x.fillText(t,X,base);X+=x.measureText(t).width+sp(s);});
-    if(sub){
-      const y=(parts.length?base+desc:top)+gap, f=fit(sub,700,sf,2,room-(st.pmst==='pill'?sf*2.4:0),20);
-      if(st.pmst==='pill'){setF(700,f,2);const pw=Math.min(room,x.measureText(sub).width+f*2.4), hh=f*1.9;rr((W-pw)/2,y,pw,hh,hh/2,P.accent);center(sub,700,f,2,P.accentTxt,y+hh/2+f*.37);}
-      else center(sub,700,f,2,P.sub,y+f*.95);
+    let y=(parts.length?base+desc:top)+gap;
+    for(const t of subs){
+      if(pill){setF(700,sfz,2);const pw=Math.min(room,x.measureText(t).width+sfz*2.4);rr((W-pw)/2,y,pw,lh,lh/2,P.accent);center(t,700,sfz,2,P.accentTxt,y+lh/2+sfz*.37);}
+      else center(t,700,sfz,2,P.sub,y+sfz*.95);
+      y+=lh+lg;
     }
-    if(!parts.length&&!sub)empty();
+    if(!parts.length&&!subs.length)empty();
   }else if(hl){
     if(st.icon==='nf'){const s=400,h=s*mark.height/mark.width;x.drawImage(mark,(W-s)/2,(H-h)/2,s,h);}
     else{const s=500;x.drawImage(icon,(W-s)/2,(H-s)/2,s,s);}
@@ -402,7 +470,7 @@ async function draw(){
     const tot=items.reduce((a,i)=>a+i.g+i.h,0);
     const [mw,vm,hm]=LBOX[st.fmt], [v,hz]=st.lpos;
     let L=null;
-    if(logo){const lw=Math.min(mw*LOGO[st.logo].f*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
+    if(logo){const lw=Math.min(mw*logoF(logo)*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
       L={w:lw,h:lh,x:hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2,y:v==='t'?vm:H-vm-lh};}
     // 門市資訊: centred lines just above a bottom logo, or at the bottom margin when the logo is on top or off
     const fs=30*sc, infoTop=(L&&v==='b'?L.y-44*sc:H-vm)-infoH(fs);

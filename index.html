@@ -5,7 +5,7 @@
 <meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=dc52523b"></head>
+<link rel="stylesheet" href="css/style.css?v=70e57dc1"></head>
 <body>
 <header><img src="mark_white.png" alt="NF"><h1>IG 封面產生器</h1><a class="help" href="guide.html">使用教學</a></header>
 <main>
@@ -42,7 +42,7 @@
     <div id="promoOnly" style="display:grid;gap:18px">
       <label class="f">折數（例如 8折、79折起、50% OFF、$1999）<input type="text" id="big" maxlength="12"></label>
       <label class="f">折數大小 <span id="bsv"></span><input type="range" id="bs" min="60" max="130" step="5"></label>
-      <label class="f">說明（期間、條件；留空＝不放）<input type="text" id="msub" maxlength="30"></label>
+      <label class="f">說明（期間、條件；一行一段，留空＝不放）<textarea id="msub" rows="2" maxlength="120"></textarea></label>
       <div id="pmstWrap"><label class="f" style="margin-bottom:6px">說明樣式</label><div class="seg" id="pmst" role="group" aria-label="說明樣式"></div></div>
     </div>
     <label class="f" id="pfWrap">裁切位置（0＝左／上，100＝右／下） <span id="pfv"></span><input type="range" id="pf" min="0" max="100" step="1"></label>
@@ -77,7 +77,9 @@
     </div>
   </div>
   <div id="logoCtl" style="display:grid;gap:18px">
-    <div><label class="f" style="margin-bottom:6px">Logo 樣式</label><div class="seg" id="logo" role="group" aria-label="Logo 樣式"></div></div>
+    <div><label class="f" style="margin-bottom:6px">Logo 樣式</label><div class="seg" id="logo" role="group" aria-label="Logo 樣式"></div>
+      <input type="file" id="lfile" accept="image/png,image/jpeg,image/webp" hidden>
+      <div id="lcustom" class="lcustom hide"><span id="lnote"></span><button type="button" class="reset" id="ldel">移除這個 Logo</button></div></div>
     <div id="logoOpts" style="display:grid;gap:18px">
       <div id="lposWrap"><label class="f" style="margin-bottom:6px">Logo 位置</label><div class="seg" id="lpos" role="group" aria-label="Logo 位置"></div></div>
       <label class="f">Logo 大小 <span id="lsv"></span><input type="range" id="ls" min="50" max="200" step="5"></label>
@@ -92,5 +94,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。</p>
 </section>
 </main>
-<script src="js/app.js?v=c4d9c1fb"></script>
+<script src="js/app.js?v=4781400e"></script>
 </body></html>
