@@ -37,10 +37,11 @@ function infoPath(x,k,cx,cy,s){
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
 // per format: [mark width at 100%, top/bottom margin, side margin]
 const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
-// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between safeT and safeB and scales type and
-// content by zoom. Top 220px: IG's avatar row. Bottom 120px: most phones put the reply bar under the story, not over it. The geometry itself is worked out in draw().
-const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},
-  story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35,safeT:220,safeB:1800}};
+// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between the 上邊界 / 下邊界 margins (st.mt, st.mb)
+// and scales type and content by zoom; draw() works out the geometry. Defaults: top 220px for IG's avatar row; bottom
+// 120px, as most phones put the reply bar under the story rather than over it; sides 80px like the 4:5 page.
+const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35}};
+const GAP_DEF={mt:220,mb:120,mx:80};
 const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。',
   reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
   story:'限時動態最上面約 220px 會被 IG 的頭像列蓋住，文字和 Logo 都排在它下面，最底下只留約 120px；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
@@ -51,7 +52,7 @@ const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁�
 const HK={photo:'plabel',spec:'stitle',feat:'ftitle'};
 const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
   info:'off',iaddr:'台南市仁德區民安路一段30號',ihours:'週一至週五 10:00–20:00（週六、日公休）',iphone:'06-260-0560',icon:'paddle',logo:'mark',lpos:'bc',ls:100,
-  psize:'p45',pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
+  psize:'p45',mt:220,mb:120,mx:80,pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
   stitle:'規格',specs:'材質：表面高彈玻璃纖維\n內芯：PP 蜂窩芯\n長度：40 cm\n寬度：20 cm\n重量：220 g ± 5 g\n手柄：12.5 cm',pros:'耐用、彈性佳、好控制',pill:'適合初學者、學校教學使用',
   ftitle:'設計重點',feats:'高彈玻璃纖維表面：強化擊球感，耐磨耐用\nPP 蜂窩芯內芯：輕量高彈，穩定抗震\n舒適防滑手柄：吸汗防滑，握感舒適\n邊框防護設計：保護拍框，延長使用壽命',
   hs:58,cs:100,box:'fill',sstyle:'pill',pist:'line',pst:'fill',fstyle:'card',fnum:'num',proIc:[],featIc:[]};
@@ -101,6 +102,8 @@ function seg(el,opts,key,after){
 function syncCtl(){
   const f=st.fmt, hl=f==='hl', ph=f==='photo', pg=f in HK, full=ph&&st.pmode==='full';
   $('sizeCtl').classList.toggle('hide',!pg);
+  $('gapCtl').classList.toggle('hide',!(pg&&st.psize==='story'));
+  $('mtWrap').classList.toggle('hide',ph);   // photo pages start the photo (or the full-bleed photo) at the very top
   $('textCtl').classList.toggle('hide',hl||pg);
   $('infoCtl').classList.toggle('hide',hl);
   $('pageCtl').classList.toggle('hide',!pg);
@@ -145,8 +148,9 @@ seg($('pst'),[['fill','實心'],['line','外框']],'pst');
 seg($('fstyle'),[['card','卡片 2 欄'],['list','直式清單']],'fstyle');
 seg($('fnum'),[['num','數字 01'],['icon','圖示'],['none','不顯示']],'fnum',syncPickers);
 seg($('box'),[['fill','實心底'],['line','外框線']],'box');
-for(const [k,u] of [['hs',''],['cs','%']]){$(k).value=st[k];$(k+'v').textContent=st[k]+u;
+for(const [k,u] of [['hs',''],['cs','%'],['mt','px'],['mb','px'],['mx','px']]){$(k).value=st[k];$(k+'v').textContent=st[k]+u;
   $(k).addEventListener('input',()=>{st[k]=+$(k).value;$(k+'v').textContent=st[k]+u;draw();});}
+$('gapReset').addEventListener('click',()=>{for(const k in GAP_DEF){st[k]=GAP_DEF[k];$(k).value=st[k];$(k+'v').textContent=st[k]+'px';}draw();});
 syncPickers();
 $('pf').addEventListener('input',()=>{st.pf=+$('pf').value;$('pfv').textContent=st.pf;draw();});
 $('pfile').addEventListener('change',()=>{
@@ -182,7 +186,7 @@ async function draw(){
   // 門市資訊 lines go on every layout but the highlight cover
   const info=st.info==='on'&&!hl?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
   const infoH=fs=>info.length?(info.length-1)*fs*1.75+fs:0;
-  const ph=photo, story=st.psize==='story', pz=PSIZE[st.psize], pfs=story?32:28;
+  const ph=photo, story=st.psize==='story', pz=PSIZE[st.psize], pfs=story?32:28, mx=isPage&&story?st.mx:80;
   // load every image before touching the shared canvas, so a slower older draw can't paint over a newer one
   const [mark,logo,icon]=await Promise.all([
     img(logoSrc('mark',red)),
@@ -196,7 +200,7 @@ async function draw(){
   const g=(()=>{
     if(!isPage)return null;
     const tag=st.ptag.trim(), lb=st[HK[st.fmt]].trim(), iH=infoH(pfs);
-    const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*LOGO[st.logo].f*st.ls/100,W-200), h=w*logo.height/logo.width;
+    const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*LOGO[st.logo].f*st.ls/100,W-2*mx-40), h=w*logo.height/logo.width;
       if(h>max){h=max;w=h*logo.width/logo.height;}return {w,h,x:(W-w)/2};};
     if(!story){
       // 4:5: fixed rows; logo centred in the 240px band under the box; 門市資訊 takes its height (plus a 40px gap) from the box
@@ -204,7 +208,7 @@ async function draw(){
       return {tagS:30,T:st.hs,tagY:170,labelY:252+(st.hs-58)*.6,y:300,h,infoTop:340+h,logo:l};
     }
     const tagS=36, T=st.hs*pz.zoom, l=lsz(120,190), r={tagS,T,logo:l};
-    let y=pz.safeB;
+    let y=H-st.mb;
     if(l){l.y=y-l.h;y=l.y-56;}
     if(iH){r.infoTop=y-iH;y=r.infoTop-48;}
     if(isPhoto&&!full){
@@ -214,7 +218,7 @@ async function draw(){
       r.y=0;r.h=y-64;return r;
     }
     // spec and feature pages: words from the top of the safe band, content box takes everything down to 門市資訊 / logo
-    const bottom=y; y=pz.safeT;
+    const bottom=y; y=st.mt;
     if(tag){r.tagY=y+.88*tagS;y=r.tagY+.12*tagS+22;}
     if(lb){r.labelY=y+.88*T;y=r.labelY+.2*T;}
     r.y=y+(tag||lb?56:0);r.h=bottom-r.y;return r;
@@ -242,8 +246,8 @@ async function draw(){
   // shared by photo (frame), spec and feature pages: tag, title, 門市資訊 and logo where g put them
   const pageHead=lb=>{
     if(st.ptag.trim())center(st.ptag.trim(),700,g.tagS,g.tagS*.32,P.tag,g.tagY);
-    lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,g.T,1,940,30),1,P.title,g.labelY);
-    drawInfo(g.infoTop,pfs,P.tag,P.sub,W-200);
+    lb=lb.trim(); if(lb)center(lb,900,fit(lb,900,g.T,1,W-2*mx+20,30),1,P.title,g.labelY);
+    drawInfo(g.infoTop,pfs,P.tag,P.sub,W-2*mx-40);
     if(g.logo)x.drawImage(logo,g.logo.x,g.logo.y,g.logo.w,g.logo.h);
   };
   const empty=()=>center('在左側輸入內容',500,40,2,P.sub,g.y+g.h/2+14);
@@ -261,10 +265,10 @@ async function draw(){
     if(!full)pageHead(st.plabel);
     else if(info.length){
       // full-bleed photo: white lines over a soft dark fade at the bottom (story keeps them above IG's reply bar)
-      const top=(story?pz.safeB:H-96)-infoH(pfs), y0=top-160, fade=x.createLinearGradient(0,y0,0,H);
+      const top=(story?H-st.mb:H-96)-infoH(pfs), y0=top-160, fade=x.createLinearGradient(0,y0,0,H);
       fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(160/(H-y0),'rgba(0,0,0,.5)');fade.addColorStop(1,'rgba(0,0,0,.65)');
       x.fillStyle=fade;x.fillRect(0,y0,W,H-y0);
-      drawInfo(top,pfs,'#fff','#fff',W-160);
+      drawInfo(top,pfs,'#fff','#fff',W-2*mx);
     }
   }else if(st.fmt==='spec'){
     pageHead(st.stitle);
@@ -277,7 +281,7 @@ async function draw(){
     const proH=pros.length?(st.pist==='none'?44:148)*u:0, proG=pros.length&&n?44*u:0, pillG=pill&&(n||pros.length)?40*u:0;
     let y=g.y+(g.h-rowsH-others)/2;
     if(n&&st.sstyle==='grid'){
-      const gap=24, cw=(W-160-gap)/2, ch=128*rs, pad=28*Math.min(1,rs);
+      const gap=24, cw=(W-2*mx-gap)/2, ch=128*rs, pad=28*Math.min(1,rs);
       rows.forEach(([t,v],i)=>{
         const r=Math.floor(i/2), inRow=Math.min(2,n-r*2), X=(W-(inRow*cw+(inRow-1)*gap))/2+(i%2)*(cw+gap), Y=y+r*(ch+20*rs);
         boxF(X,Y,cw,ch,18,P.card);
@@ -289,7 +293,7 @@ async function draw(){
       const ks=30*rs, pitch=84*rs, pad=16*rs;
       setF(700,ks,3*rs); const kw=hasK?Math.max(...rows.map(([t])=>t?x.measureText(t).width:0)):0, gap=hasK?48*rs:0;
       let vs=40*rs; setF(500,vs,rs); let vw=Math.max(...rows.map(([,v])=>x.measureText(v).width));
-      const room=W-160-kw-gap-2*pad; if(vw>room){vs*=room/vw;vw=room;}
+      const room=W-2*mx-kw-gap-2*pad; if(vw>room){vs*=room/vw;vw=room;}
       const tw=Math.max(600*Math.min(1,rs),kw+gap+vw+2*pad), X0=(W-tw)/2;
       x.fillStyle=P.line; x.fillRect(X0,y,tw,2);
       rows.forEach(([t,v],i)=>{const cy=y+i*pitch+pitch/2;
@@ -300,7 +304,7 @@ async function draw(){
       const pitch=84*rs, rh=60*rs, ks=30*rs;
       setF(700,ks,4*rs); const kw=hasK?Math.max(132*rs,...rows.map(([t])=>t?x.measureText(t).width+56*rs:0)):0, gap=hasK?36*rs:0;
       let vs=40*rs; setF(500,vs,rs); let vw=Math.max(...rows.map(([,v])=>x.measureText(v).width));
-      const room=W-160-kw-gap; if(vw>room){vs*=room/vw;vw=room;}
+      const room=W-2*mx-kw-gap; if(vw>room){vs*=room/vw;vw=room;}
       const X0=(W-(kw+gap+vw))/2;
       rows.forEach(([t,v],i)=>{const cy=y+i*pitch+rh/2;
         if(t){boxF(X0,cy-rh/2,kw,rh,rh/2,P.chip);center(t,700,ks,4*rs,P.chipTxt,cy+ks*.37,X0+kw/2);}
@@ -309,9 +313,9 @@ async function draw(){
     y+=rowsH;
     if(pros.length){
       y+=proG;
-      if(st.pist==='none'){const t=pros.join('　・　');center(t,700,fit(t,700,36*u,2,W-160,20),2,P.title,y+34*u);}
+      if(st.pist==='none'){const t=pros.join('　・　');center(t,700,fit(t,700,36*u,2,W-2*mx,20),2,P.title,y+34*u);}
       else{
-        const cy=y+48*u, sp=Math.min((pros.length===4?220:230)*u,(W-160-96*u)/Math.max(1,pros.length-1));
+        const cy=y+48*u, sp=Math.min((pros.length===4?220:230)*u,(W-2*mx-96*u)/Math.max(1,pros.length-1));
         pros.forEach((t,i)=>{const cx=W/2+(i-(pros.length-1)/2)*sp;
           ring(proIcAt(i,t),cx,cy,48*u,st.pist==='fill'?P.accent:P.icon,st.pist==='fill');
           center(t,700,fit(t,700,32*u,2,sp-24,20),2,P.title,cy+100*u,cx);});
@@ -319,8 +323,8 @@ async function draw(){
       y+=proH;
     }
     if(pill){
-      y+=pillG; const hh=64*u, fs=fit(pill,700,32*u,2,W-240,20); setF(700,fs,2);
-      const pw=Math.min(W-160,Math.max(400*u,x.measureText(pill).width+144*u)), px=(W-pw)/2;
+      y+=pillG; const hh=64*u, fs=fit(pill,700,32*u,2,W-2*mx-80,20); setF(700,fs,2);
+      const pw=Math.min(W-2*mx,Math.max(400*u,x.measureText(pill).width+144*u)), px=(W-pw)/2;
       if(st.pst==='line'){ro(px,y,pw,hh,hh/2,P.accent,3);center(pill,700,fs,2,P.accent,y+hh/2+fs*.37);}
       else{rr(px,y,pw,hh,hh/2,P.accent);center(pill,700,fs,2,P.accentTxt,y+hh/2+fs*.37);}
     }
@@ -330,7 +334,7 @@ async function draw(){
     const F=parseFeats(), n=F.length, k=st.cs/100, head=st.fnum, no=i=>String(i+1).padStart(2,'0');
     if(st.fstyle==='list'){
       // one full-width row per point: number or icon on the left, name over a one-line description
-      const gap=20, rh=Math.min(160*pz.zoom,(g.h-20-(n-1)*gap)/n), fc=Math.max(.8,rh/160)*k, X=80, w=W-160, nf=40*fc, df=30*fc;
+      const gap=20, rh=Math.min(160*pz.zoom,(g.h-20-(n-1)*gap)/n), fc=Math.max(.8,rh/160)*k, X=mx, w=W-2*mx, nf=40*fc, df=30*fc;
       const top=g.y+(g.h-(n*rh+(n-1)*gap))/2;
       F.forEach((f,i)=>{const [name,...desc]=f, Y=top+i*(rh+gap), cy=Y+rh/2;
         boxF(X,Y,w,rh,22,P.card);
@@ -344,7 +348,7 @@ async function draw(){
     }else{
       // cards, two per row (one wide card when there is only one); 5–6 points make three shorter rows
       const cols=n<2?1:2, nr=Math.ceil(n/cols), gap=32, ch=Math.min(360*pz.zoom,(g.h-20-(nr-1)*gap)/nr), c=ch/360, fc=Math.max(.75,c)*k;
-      const cw=cols===1?W-160:(W-160-gap)/2, nf=40*fc, df=32*fc, top=g.y+(g.h-(nr*ch+(nr-1)*gap))/2;
+      const cw=cols===1?W-2*mx:(W-2*mx-gap)/2, nf=40*fc, df=32*fc, top=g.y+(g.h-(nr*ch+(nr-1)*gap))/2;
       F.forEach((f,i)=>{const [name,...desc]=f;
         const r=Math.floor(i/cols), inRow=Math.min(cols,n-r*cols), X=(W-(inRow*cw+(inRow-1)*gap))/2+(i%cols)*(cw+gap), Y=top+r*(ch+gap);
         boxF(X,Y,cw,ch,22,P.card);

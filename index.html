@@ -5,7 +5,7 @@
 <meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet or feature cards), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=46d4e06e"></head>
+<link rel="stylesheet" href="css/style.css?v=c7819492"></head>
 <body>
 <header><img src="mark_white.png" alt="NF"><h1>IG 封面產生器</h1></header>
 <main>
@@ -14,6 +14,12 @@
     <div class="seg" id="fmt"></div></div>
   <div id="sizeCtl" class="hide"><label class="f" style="margin-bottom:6px">尺寸</label>
     <div class="seg" id="psize" role="group" aria-label="尺寸"></div></div>
+  <div id="gapCtl" class="hide" style="display:grid;gap:18px">
+    <label class="f" id="mtWrap">上邊界 <span id="mtv"></span><input type="range" id="mt" min="0" max="400" step="10"></label>
+    <label class="f">下邊界 <span id="mbv"></span><input type="range" id="mb" min="0" max="400" step="10"></label>
+    <label class="f">左右邊界 <span id="mxv"></span><input type="range" id="mx" min="20" max="200" step="10"></label>
+    <button type="button" class="reset" id="gapReset">恢復預設間距</button>
+  </div>
   <div class="f"><label class="f" style="margin-bottom:6px">底色</label>
     <div class="seg" id="theme"></div></div>
   <div id="textCtl" style="display:grid;gap:18px">
@@ -80,5 +86,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。</p>
 </section>
 </main>
-<script src="js/app.js?v=c82460fc"></script>
+<script src="js/app.js?v=405b1f65"></script>
 </body></html>

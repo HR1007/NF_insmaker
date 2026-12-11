@@ -39,6 +39,7 @@ select{font:500 15px "Noto Sans TC",sans-serif;color:var(--ink);background:var(-
 select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 input[type=file]{font:500 14px "Noto Sans TC",sans-serif;color:var(--ink);width:100%}
 input[type=file]::file-selector-button{font:500 15px "Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;margin-right:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.reset{font:500 15px "Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;justify-self:start}
 .go{font:700 17px "Noto Sans TC",sans-serif;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer}
 .go:disabled{opacity:.5}
 .msg{font-size:14px;color:var(--mute);min-height:1.4em;margin:0}
