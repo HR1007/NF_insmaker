@@ -48,12 +48,16 @@ function infoPath(x,k,cx,cy,s){
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
 // per format: [mark width at 100%, top/bottom margin, side margin]
 const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
+// widest a cover's text may run; 1:1 keeps inside the 3:4 crop of IG's profile grid
+const TXT_W={post45:880,post11:720,reel:880};
+const KEEP_WORDS=['匹克球','皮克球','新寶島'];
 // photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between the 上邊界 / 下邊界 margins (st.mt, st.mb)
 // and scales type and content by zoom; draw() works out the geometry. Defaults: top 220px for IG's avatar row; bottom
 // 120px, as most phones put the reply bar under the story rather than over it; sides 80px like the 4:5 page.
 const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35}};
 const GAP_DEF={mt:220,mb:120,mx:80};
 const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。',
+  post11:'預覽即為實際輸出尺寸。IG 主頁的格子是 3:4，1:1 貼文左右各會被切掉一些，所以字會在中間比較窄的範圍內自動換行。',
   reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
   story:'限時動態最上面約 220px 會被 IG 的頭像列蓋住，文字和 Logo 都排在它下面，最底下只留約 120px；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
@@ -291,6 +295,33 @@ async function draw(){
   const left=(t,w,s,ls,c,px,baseline)=>{setF(w,s,ls);x.fillStyle=c;x.fillText(t,px,baseline);};
   // largest size from s down to min (step 2) at which t fits maxW
   const fit=(t,w,s,ls,maxW,min)=>{let f=s;for(;f>min;f-=2){setF(w,f,ls);if(x.measureText(t).width<=maxW)break;}return f;};
+  // break one line of text to fit maxW: between words (the browser's Chinese word segmenter; one character at a time
+  // without it), never before closing punctuation or after opening punctuation / $ / #.
+  // Lines come out balanced: the narrowest limit that still needs the same number of lines
+  const wrap=(t,w,s,ls,maxW)=>{
+    if(!t)return [];
+    setF(w,s,ls); const wd=u=>x.measureText(u).width;
+    if(wd(t)<=maxW)return [t];
+    const U=[];
+    let words=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('zh-Hant',{granularity:'word'}).segment(t)].map(g=>g.segment)
+      :t.match(/[\p{Script=Latin}\d$%&@#+.'’\/-]+|\s+|[^]/gu);
+    // the store's own words the segmenter splits into single characters stay in one piece
+    {const out=[];for(let i=0,p=0;i<words.length;){const K=KEEP_WORDS.find(k=>t.startsWith(k,p));let j=i+1,q=p+words[i].length;
+      if(K)while(j<words.length&&q<p+K.length){q+=words[j].length;j++;}out.push(words.slice(i,j).join(''));p=q;i=j;}words=out;}
+    for(const u of words){
+      const p=U[U.length-1];
+      if(p&&!/^\s+$/.test(p)&&/^[，。、！？：；）」』》〉】,.!?:;)\]…～~%％]+$/.test(u))U[U.length-1]+=u;
+      else if(p&&/[（「『《〈【(\[$＄#＃@]$/.test(p)&&!/^\s+$/.test(u))U[U.length-1]+=u;
+      else U.push(u);
+    }
+    const V=U.flatMap(u=>wd(u)>maxW?[...u]:[u]);   // a single word wider than the line breaks by letter
+    const fill=lim=>{const out=[];let cur='';
+      for(const u of V){if(cur.trim()&&wd((cur+u).trimEnd())>lim){out.push(cur.trim());cur=u.trimStart();}else cur+=u;}
+      if(cur.trim())out.push(cur.trim());return out;};
+    const n=fill(maxW).length;let lo=0,hi=maxW;
+    for(let i=0;i<14;i++){const m=(lo+hi)/2;if(fill(m).length<=n)hi=m;else lo=m;}
+    return fill(hi);
+  };
   const rr=(X,Y,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(X,Y,w,h,r);x.fill();};
   const ro=(X,Y,w,h,r,c,lw)=>{x.strokeStyle=c;x.lineWidth=lw;x.beginPath();x.roundRect(X+lw/2,Y+lw/2,w-lw,h-lw,Math.max(0,r-lw/2));x.stroke();};
   // a card or chip, solid or outlined per the 方框樣式 setting
@@ -471,28 +502,38 @@ async function draw(){
     else{const s=500;x.drawImage(icon,(W-s)/2,(H-s)/2,s,s);}
   }else{
     const sc=st.fmt==='post11'?.9:(st.fmt==='reel'?1.15:1);
-    const T=st.ts*sc,G=56*sc,LG=.22*T,bw=88*sc,bh=10*sc;
-    const items=[];let first=true;
+    const G=56*sc,bw=88*sc,bh=10*sc;
+    // text width: IG's profile grid shows every post as 3:4, which cuts about 135px off each side of a 1:1 post
+    const tw=TXT_W[st.fmt];
     const font=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=ls+'px';};
-    const add=(t,w,s,ls,c,g)=>{font(w,s,ls);const m=x.measureText(t);const k={l:-m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent};items.push({t,w,s,ls,c,k,h:k.a+k.d,g});};
-    if(st.tag.trim()){add(st.tag.trim(),700,30*sc,30*sc*.32,P.tag,0);first=false;}
-    st.title.split('\n').map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{add(l,900,T,T*.02,P.title,first?0:(i===0?G:LG));first=false;});
-    items.push({bar:1,h:bh,g:first?0:G});
-    if(st.sub.trim())add(st.sub.trim(),500,40*sc,40*sc*.08,P.sub,G);
-    const tot=items.reduce((a,i)=>a+i.g+i.h,0);
     const [mw,vm,hm]=LBOX[st.fmt], [v,hz]=st.lpos;
     let L=null;
     if(logo){const lw=Math.min(mw*logoF(logo)*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
       L={w:lw,h:lh,x:hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2,y:v==='t'?vm:H-vm-lh};}
     // 門市資訊: centred lines just above a bottom logo, or at the bottom margin when the logo is on top or off
     const fs=30*sc, infoTop=(L&&v==='b'?L.y-44*sc:H-vm)-infoH(fs);
+    // room for the text: below a top logo (or the margin), above 門市資訊 or a bottom logo (or the margin)
+    const top0=L&&v==='t'?L.y+L.h+G:vm, bot0=info.length?infoTop-G:L&&v==='b'?L.y-G:H-vm;
+    // long lines wrap to tw; if the wrapped block is too tall for that room, the title gets smaller (down to 40%)
+    let items,tot;
+    for(let z=1;;z-=.05){
+      const T=st.ts*sc*z, LG=.22*T; items=[]; let first=true;
+      const add=(t,w,s,ls,c,g)=>{font(w,s,ls);const m=x.measureText(t);const k={l:-m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent};items.push({t,w,s,ls,c,k,h:k.a+k.d,g});};
+      const tag=st.tag.trim();
+      if(tag){let f=30*sc;for(;f>18*sc;f--){font(700,f,f*.32);if(x.measureText(tag).width<=tw)break;}add(tag,700,f,f*.32,P.tag,0);first=false;}
+      st.title.split('\n').map(l=>l.trim()).filter(Boolean).flatMap(l=>wrap(l,900,T,T*.02,tw)).forEach((l,i)=>{add(l,900,T,T*.02,P.title,first?0:(i===0?G:LG));first=false;});
+      items.push({bar:1,h:bh,g:first?0:G});
+      wrap(st.sub.trim(),500,40*sc,40*sc*.08,tw).forEach((l,i)=>add(l,500,40*sc,40*sc*.08,P.sub,i?18*sc:G));
+      tot=items.reduce((a,i)=>a+i.g+i.h,0);
+      if(tot<=bot0-top0||z<.45)break;
+    }
     let y={post45:H*.44,post11:H*.43,reel:H*.46}[st.fmt]-tot/2;
-    if(info.length)y=Math.min(y,infoTop-G-tot);
+    y=Math.max(Math.min(y,bot0-tot),top0);
     for(const i of items){y+=i.g;
       if(i.bar){x.fillStyle=P.bar;x.beginPath();x.roundRect((W-bw)/2,y,bw,bh,bh/2);x.fill();}
       else{font(i.w,i.s,i.ls);x.fillStyle=i.c;x.fillText(i.t,W/2-(i.k.l+i.k.r)/2,y+i.k.a);}
       y+=i.h;}
-    drawInfo(infoTop,fs,P.tag,P.sub,W-2*hm);
+    drawInfo(infoTop,fs,P.tag,P.sub,Math.min(W-2*hm,tw));
     if(L)x.drawImage(logo,L.x,L.y,L.w,L.h);
   }
   if(my!==seq)return;
