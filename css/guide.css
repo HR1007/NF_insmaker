@@ -1,0 +1,49 @@
+/* VOICE: friendly shop-floor manual, short sentences, the tool's own button names
+   IDEA: the laminated how-to card kept by the register
+   PICTURE: real screenshots of each control and real example images from the tool
+   COLOUR and TYPE: same as the tool (NF red #C8141C, white, ink; Noto Sans TC)
+   LAYOUT: one 860px column of cards; works on a phone and prints cleanly */
+main.guide{display:block;max-width:860px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+html{scroll-padding-top:16px}
+.guide h2{font-size:clamp(24px,3.4vw,32px);line-height:1.2;margin:0 0 14px;text-wrap:balance}
+.guide h3{font-size:18px;line-height:1.35;margin:0 0 4px}
+.guide p{margin:0 0 10px}
+.guide p,.guide li,.guide dd{max-width:66ch}
+.guide section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);margin-bottom:20px}
+.guide ul{margin:0;padding-left:1.2em;display:grid;gap:8px}
+.guide a{color:var(--red);font-weight:700}
+.intro{font-size:17px}
+.ui{display:inline-block;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:0 7px;line-height:1.6;white-space:nowrap}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.toc a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.toc a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.steps{list-style:none;padding:0!important;margin:0;display:grid;gap:26px!important}
+.steps>li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.n{width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px}
+.shot{display:block;width:auto;max-width:min(100%,354px);height:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 16px;margin-top:6px}
+.gal figure{margin:0;display:grid;gap:8px;align-content:start}
+.gal img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 18px rgba(0,0,0,.08)}
+.gal .round img{border-radius:50%}
+.gal figcaption{font-size:14px;line-height:1.45;color:var(--mute)}
+.gal figcaption b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.sub{font-size:16px;color:var(--ink);margin:32px 0 6px;padding-top:20px;border-top:1px solid var(--line);font-weight:700}
+dl.fill{margin:0;display:grid;gap:16px}
+dl.fill dt{font-weight:700;font-size:17px}
+dl.fill dd{margin:4px 0 0}
+.eg{display:block;width:fit-content;max-width:100%;margin:6px 0 2px;padding:6px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,354px);gap:24px;align-items:start}
+.faq{margin:0;display:grid;gap:14px}
+.faq dt{font-weight:700}
+.faq dd{margin:2px 0 0;color:var(--ink)}
+footer{max-width:860px;margin:0 auto 40px;padding:0 max(4vw,16px);font-size:14px;color:var(--mute)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:36px minmax(0,1fr);gap:10px}.n{width:34px;height:34px;font-size:17px}header h1{font-size:18px}}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff}
+  header{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header .help,.toc{display:none}
+  .guide section{border-color:#ccc;break-inside:auto}
+  .steps>li,.gal figure,dl.fill>div,.faq>div{break-inside:avoid}
+  .guide a{color:inherit}
+}

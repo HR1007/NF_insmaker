@@ -10,6 +10,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC
 header{background:var(--red);color:#fff;padding:18px max(4vw,16px);display:flex;align-items:center;gap:14px}
 header img{height:34px}
 header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.04em}
+header .help{margin-left:auto;color:#fff;font:700 15px "Noto Sans TC",sans-serif;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid rgba(255,255,255,.7);border-radius:10px;text-decoration:none;white-space:nowrap}
+header .help:hover{background:rgba(255,255,255,.12)}
+header .help:focus-visible{outline:2px solid #fff;outline-offset:2px}
 main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,3vw,40px);padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:auto}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:18px;align-content:start}
 label.f{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
