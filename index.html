@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NF IG 封面產生器</title>
-<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (post cover, reel cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle), type the text and download a PNG at Instagram size. Photo, spec and feature pages also come in a 9:16 Story size, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
+<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle) and a size (4:5 or 1:1 post, or 9:16 Story and Reels), type the text and download a PNG at Instagram size. Every layout comes in all three sizes, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=70e57dc1"></head>
@@ -12,7 +12,7 @@
 <section class="panel" aria-label="設定">
   <div class="f"><label class="f" style="margin-bottom:6px">版面</label>
     <div class="seg" id="fmt"></div></div>
-  <div id="sizeCtl" class="hide"><label class="f" style="margin-bottom:6px">尺寸</label>
+  <div id="sizeCtl"><label class="f" style="margin-bottom:6px">尺寸</label>
     <div class="seg" id="psize" role="group" aria-label="尺寸"></div></div>
   <div id="gapCtl" class="hide" style="display:grid;gap:18px">
     <label class="f" id="mtWrap">上邊界 <span id="mtv"></span><input type="range" id="mt" min="0" max="400" step="10"></label>
@@ -91,8 +91,8 @@
 </section>
 <section class="stage" aria-label="預覽">
   <div class="frame"><img id="out" alt="封面預覽"></div>
-  <p class="hint" id="hint">預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。</p>
+  <p class="hint" id="hint">預覽即為實際輸出尺寸。</p>
 </section>
 </main>
-<script src="js/app.js?v=2df94e69"></script>
+<script src="js/app.js?v=03ec9e98"></script>
 </body></html>

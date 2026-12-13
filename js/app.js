@@ -1,6 +1,7 @@
 {
 const RED='#C8141C';
-const FMT={post45:{n:'貼文 4:5',wh:[1080,1350]},post11:{n:'貼文 1:1',wh:[1080,1080]},reel:{n:'影片 9:16',wh:[1080,1920]},hl:{n:'分類封面',wh:[1080,1080]},photo:{n:'照片內頁',wh:[1080,1350]},spec:{n:'規格頁',wh:[1080,1350]},feat:{n:'重點頁',wh:[1080,1350]},promo:{n:'優惠頁',wh:[1080,1350]}};
+// 版面. Each one comes in every PSIZE size
+const FMT={cover:{n:'封面'},hl:{n:'分類封面'},photo:{n:'照片內頁'},spec:{n:'規格頁'},feat:{n:'重點頁'},promo:{n:'優惠頁'}};
 const CATS=[['品牌','品牌 BRAND'],['商品','商品 PRODUCT'],['教學','教學 LESSON'],['活動','活動 EVENT'],['Q&A','Q&A'],['無標籤','']];
 const ICON={
  nf:null,
@@ -46,19 +47,24 @@ function infoPath(x,k,cx,cy,s){
   x.stroke();
 }
 const LPOS=[['tl','左上'],['tc','上方'],['tr','右上'],['bl','左下'],['bc','下方'],['br','右下']];
-// per format: [mark width at 100%, top/bottom margin, side margin]
-const LBOX={post45:[120,110,100],post11:[110,90,90],reel:[140,330,100]};
+// covers, per size: [mark width at 100%, top/bottom margin, side margin]
+const LBOX={p45:[120,110,100],p11:[110,90,90],story:[140,330,100]};
 // widest a cover's text may run; 1:1 keeps inside the 3:4 crop of IG's profile grid
-const TXT_W={post45:880,post11:720,reel:880};
+const TXT_W={p45:880,p11:720,story:880};
 const KEEP_WORDS=['匹克球','皮克球','新寶島'];
-// photo, spec and feature pages. 4:5 keeps fixed rows; story fills the band between the 上邊界 / 下邊界 margins (st.mt, st.mb)
-// and scales type and content by zoom; draw() works out the geometry. Defaults: top 220px for IG's avatar row; bottom
-// 120px, as most phones put the reply bar under the story rather than over it; sides 80px like the 4:5 page.
-const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1},story:{n:'限時動態 9:16',wh:[1080,1920],zoom:1.35}};
+// the 尺寸 every 版面 comes in: an IG carousel crops every image to the first one's ratio, so all the images of one post
+// have to be the same size. f = the size in the downloaded file's name.
+// Photo, spec, feature and promo pages: 4:5 and 1:1 keep fixed rows (1:1 keeps its content inside the 3:4 crop of the
+// profile grid); story fills the band between the 上邊界 / 下邊界 margins (st.mt, st.mb) and scales type and content by zoom;
+// draw() works out the geometry. Story defaults: top 220px for IG's avatar row; bottom 120px, as most phones put the
+// reply bar under the story rather than over it; sides 80px like the 4:5 page.
+const PSIZE={p45:{n:'貼文 4:5',wh:[1080,1350],zoom:1,f:'4x5'},p11:{n:'貼文 1:1',wh:[1080,1080],zoom:1,f:'1x1'},story:{n:'限動・Reels 9:16',wh:[1080,1920],zoom:1.35,f:'9x16'}};
 const GAP_DEF={mt:220,mb:120,mx:80};
-const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁成圓形，圓框僅供參考。',
-  post11:'預覽即為實際輸出尺寸。IG 主頁的格子是 3:4，1:1 貼文左右各會被切掉一些，所以字會在中間比較窄的範圍內自動換行。',
-  reel:'預覽即為實際輸出尺寸。9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
+// the line under the preview: what the 尺寸 means for this 版面, then how to fill the 版面
+const HINT={def:'預覽即為實際輸出尺寸。',
+  hl:'分類封面在 IG 會被裁成圓形，只留中間的圖示。',hlRound:'圓框僅供參考。',hlStory:'9:16 可以先發成限時動態，再加到精選動態、選它當封面。',
+  p11:'IG 主頁的格子是 3:4，1:1 的圖左右各會被切掉約 135px，所以字和內容都排在中間比較窄的範圍。',
+  reel:'9:16 也是限時動態的尺寸，可以直接發限動；上下約 220px 會被 IG 的介面蓋住，Logo 放上方或下方都已避開。',
   story:'限時動態最上面約 220px 會被 IG 的頭像列蓋住，文字和 Logo 都排在它下面，最底下只留約 120px；字和內容會放大填滿畫面，照片內頁的照片從最上緣開始。',storyPhoto:'用滿版照片時，重點請放在畫面中間。',
   photo:'橫式照片（像大合照）用「上字下標誌」；直式照片用「滿版照片」。照片超出框的部分用「裁切位置」調整。',
   spec:'規格每行一項，用「：」分開名稱和內容。圖示預設依字自動配（耐／防→盾牌、彈→彈簧、控→準心、輕→羽毛、舒適→愛心），可在「優點圖示」逐一改。放不下時整頁內容會一起縮小，所以行數多時「內容字級」放大的空間有限。',
@@ -66,13 +72,16 @@ const HINT={def:'預覽即為實際輸出尺寸。分類封面在 IG 會被裁�
   promo:'折數裡的數字會放到最大，前後的字（折、折起、% OFF、$）縮小貼在旁邊；沒有數字的字（像買一送一）整段放大。太寬時會自動縮小。標題、折數、說明、Logo 之間的空白一樣大，所以折數會在標題和說明的正中間。'};
 // which state key the page-title box edits, per page layout
 const HK={photo:'plabel',spec:'stitle',feat:'ftitle',promo:'mtitle'};
-const st={fmt:'post45',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
+const st={fmt:'cover',theme:'red',cat:'教學',tag:'教學 LESSON',title:'皮克球入門\n基本規則',sub:'3 分鐘看懂怎麼玩',ts:112,
   info:'off',iaddr:'台南市仁德區民安路一段30號',ihours:'週一至週五 10:00–20:00（週六、日公休）',iphone:'06-260-0560',icon:'paddle',logo:'mark',lpos:'bc',ls:100,
-  psize:'p45',mt:220,mb:120,mx:80,pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
+  psize:'p45',hsize:'p11',mt:220,mb:120,mx:80,pmode:'frame',ptag:'新寶島運動廣場',plabel:'謝謝每一位來參加的球友',pf:50,
   stitle:'規格',specs:'材質：表面高彈玻璃纖維\n內芯：PP 蜂窩芯\n長度：40 cm\n寬度：20 cm\n重量：220 g ± 5 g\n手柄：12.5 cm',pros:'耐用、彈性佳、好控制',pill:'適合初學者、學校教學使用',
   ftitle:'設計重點',feats:'高彈玻璃纖維表面：強化擊球感，耐磨耐用\nPP 蜂窩芯內芯：輕量高彈，穩定抗震\n舒適防滑手柄：吸汗防滑，握感舒適\n邊框防護設計：保護拍框，延長使用壽命',
   mtitle:'全館球拍',big:'8折',msub:'12/1–12/31・部分商品除外',bs:100,pmst:'pill',
   hs:58,cs:100,box:'fill',sstyle:'pill',pist:'line',pst:'fill',fstyle:'card',fnum:'num',proIc:[],featIc:[]};
+// 尺寸 in use: 封面 and the pages share st.psize, so the images of one carousel stay in one ratio;
+// 分類封面 is never part of a post and keeps its own st.hsize, 1:1 unless changed
+const sizeKey=()=>st.fmt==='hl'?'hsize':'psize', sizeOf=()=>st[sizeKey()];
 const lines=s=>s.split('\n').map(l=>l.trim()).filter(Boolean);
 const splitKV=l=>{const m=l.match(/^(.*?)[：:](.*)$/);return m?[m[1].trim(),m[2].trim()]:['',l];};
 const parseSpecs=()=>lines(st.specs).slice(0,8).map(splitKV).filter(([,v])=>v);
@@ -110,16 +119,18 @@ const img=src=>cache[src]||(cache[src]=new Promise((r,j)=>{const i=new Image();i
 const svgImg=(k,c)=>img('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1000" height="1000"><g transform="translate(0,${ICON_DY[k]||0})">${ICON[k].replaceAll('currentColor',c)}</g></svg>`));
 const cv=document.createElement('canvas');
 
+// key: the state key the buttons set, or a function returning it (尺寸 sets a different key for 分類封面)
 function seg(el,opts,key,after){
+  const k=typeof key==='function'?key:()=>key;
   el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
-  const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[key]));
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;sync();after&&after(b.dataset.v);draw();});
+  const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[k()]));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[k()]=b.dataset.v;sync();after&&after(b.dataset.v);draw();});
   sync(); return sync;
 }
 function syncCtl(){
-  const f=st.fmt, hl=f==='hl', ph=f==='photo', pg=f in HK, full=ph&&st.pmode==='full';
-  $('sizeCtl').classList.toggle('hide',!pg);
-  $('gapCtl').classList.toggle('hide',!(pg&&st.psize==='story'));
+  const f=st.fmt, sz=sizeOf(), hl=f==='hl', ph=f==='photo', pg=f in HK, full=ph&&st.pmode==='full';
+  syncSize();
+  $('gapCtl').classList.toggle('hide',!(pg&&sz==='story'));
   $('mtWrap').classList.toggle('hide',ph);   // photo pages start the photo (or the full-bleed photo) at the very top
   $('textCtl').classList.toggle('hide',hl||pg);
   $('infoCtl').classList.toggle('hide',hl);
@@ -135,10 +146,12 @@ function syncCtl(){
   $('lposWrap').classList.toggle('hide',pg);   // page layouts always centre the logo in their bottom band
   $('iconCtl').classList.toggle('hide',!hl);
   if(pg){$('plabelL').textContent=ph?'說明文字':f==='promo'?'標題（例如 全館球拍）':'頁面標題';$('plabel').value=st[HK[f]];}
-  $('hint').textContent=(pg&&st.psize==='story'?HINT.story+(ph?HINT.storyPhoto:'')+' ':'')+(HINT[f]||HINT.def);
+  $('hint').textContent=hl?HINT.def+HINT.hl+(sz==='p11'?HINT.hlRound:sz==='story'?HINT.hlStory:'')
+    :pg?(sz==='story'?HINT.story+(ph?HINT.storyPhoto:'')+' ':sz==='p11'?HINT.p11+' ':'')+HINT[f]
+    :HINT.def+(sz==='p11'?HINT.p11:sz==='story'?HINT.reel:'');
 }
 seg($('fmt'),Object.entries(FMT).map(([k,v])=>[k,v.n]),'fmt',syncCtl);
-seg($('psize'),Object.entries(PSIZE).map(([k,v])=>[k,v.n]),'psize',syncCtl);
+const syncSize=seg($('psize'),Object.entries(PSIZE).map(([k,v])=>[k,v.n]),sizeKey,syncCtl);
 seg($('pmode'),[['frame','上字下標誌'],['full','滿版照片']],'pmode',syncCtl);
 $('ptag').value=st.ptag;$('pf').value=st.pf;$('pfv').textContent=st.pf;
 $('ptag').addEventListener('input',()=>{st.ptag=$('ptag').value;draw();});
@@ -253,14 +266,15 @@ async function draw(){
   // 門市資訊 lines go on every layout but the highlight cover
   const info=st.info==='on'&&!hl?INFO.map(([k,,ic])=>[ic,st[k].trim()]).filter(([,s])=>s):[];
   const infoH=fs=>info.length?(info.length-1)*fs*1.75+fs:0;
-  const ph=photo, story=st.psize==='story', pz=PSIZE[st.psize], pfs=story?32:28, mx=isPage&&story?st.mx:80;
+  // side margin of the page layouts: 1:1 keeps them inside the middle 810px that IG's 3:4 profile grid shows
+  const ph=photo, size=sizeOf(), story=size==='story', p11=size==='p11', pz=PSIZE[size], pfs=story?32:28, mx=isPage?(story?st.mx:p11?135:80):80;
   // load every image before touching the shared canvas, so a slower older draw can't paint over a newer one
   const [mark,logo,icon]=await Promise.all([
     img(logoSrc('mark',red)),
     !hl&&!full&&st.logo!=='none'?img(logoSrc(st.logo,red)):null,
     hl&&st.icon!=='nf'?svgImg(st.icon,inkC):null]);
   if(my!==seq)return;
-  const [W,H]=isPage?pz.wh:FMT[st.fmt].wh; cv.width=W; cv.height=H;
+  const [W,H]=pz.wh; cv.width=W; cv.height=H;
   const x=cv.getContext('2d');
   x.fillStyle=P.bg; x.fillRect(0,0,W,H);
   // page layouts: where the tag, title, content box (y,h), 門市資訊 and logo go
@@ -269,6 +283,11 @@ async function draw(){
     const tag=st.ptag.trim(), lb=st[HK[st.fmt]].trim(), iH=infoH(pfs);
     const lsz=(base,max)=>{if(!logo)return null;let w=Math.min(base*logoF(logo)*st.ls/100,W-2*mx-40), h=w*logo.height/logo.width;
       if(h>max){h=max;w=h*logo.width/logo.height;}return {w,h,x:(W-w)/2};};
+    if(p11){
+      // 1:1: the 4:5 rows pressed into 1080px: box 248–880, logo centred in the 200px band under it
+      const h=632-(iH?iH+40:0), l=lsz(88,160); if(l)l.y=880+(200-l.h)/2;
+      return {tagS:28,T:st.hs,tagY:128,labelY:204+(st.hs-58)*.6,y:248,h,infoTop:288+h,logo:l};
+    }
     if(!story){
       // 4:5: fixed rows; logo centred in the 240px band under the box; 門市資訊 takes its height (plus a 40px gap) from the box
       const h=810-(iH?iH+40:0), l=lsz(96,200); if(l)l.y=1110+(240-l.h)/2;
@@ -464,7 +483,7 @@ async function draw(){
     const big=st.big.trim(), subs=st.msub.split('\n').map(t=>t.trim()).filter(Boolean), m=big.match(/^(\D*?)\s*(\d+(?:\.\d+)?)\s*(.*)$/), room=W-2*mx;
     const parts=m?[[m[1],.34],[m[2],1],[m[3],.34]].filter(([t])=>t):big?[[big,1]]:[];
     const sp=s=>s*.04, widthAt=s=>parts.reduce((a,[t,f])=>{setF(900,s*f,0);return a+x.measureText(t).width;},0)+sp(s)*(parts.length-1);
-    let s=(story?600:520)*st.bs/100; if(parts.length){const w0=widthAt(s); if(w0>room)s*=room/w0;}
+    let s=(story?600:p11?460:520)*st.bs/100; if(parts.length){const w0=widthAt(s); if(w0>room)s*=room/w0;}
     // ink box of the whole 折數 line, not just the digits: 折 and the tail of a $ reach below them
     const vm=s=>parts.reduce(([a,d],[t,f])=>{setF(900,s*f,0);const mm=x.measureText(t);return [Math.max(a,mm.actualBoundingBoxAscent),Math.max(d,mm.actualBoundingBoxDescent)];},[0,0]);
     let [asc,desc]=vm(s);
@@ -501,12 +520,12 @@ async function draw(){
     if(st.icon==='nf'){const s=400,h=s*mark.height/mark.width;x.drawImage(mark,(W-s)/2,(H-h)/2,s,h);}
     else{const s=500;x.drawImage(icon,(W-s)/2,(H-s)/2,s,s);}
   }else{
-    const sc=st.fmt==='post11'?.9:(st.fmt==='reel'?1.15:1);
+    const sz=size, sc={p45:1,p11:.9,story:1.15}[sz];
     const G=56*sc,bw=88*sc,bh=10*sc;
     // text width: IG's profile grid shows every post as 3:4, which cuts about 135px off each side of a 1:1 post
-    const tw=TXT_W[st.fmt];
+    const tw=TXT_W[sz];
     const font=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=ls+'px';};
-    const [mw,vm,hm]=LBOX[st.fmt], [v,hz]=st.lpos;
+    const [mw,vm,hm]=LBOX[sz], [v,hz]=st.lpos;
     let L=null;
     if(logo){const lw=Math.min(mw*logoF(logo)*st.ls/100,W-2*hm), lh=lw*logo.height/logo.width;
       L={w:lw,h:lh,x:hz==='l'?hm:hz==='r'?W-hm-lw:(W-lw)/2,y:v==='t'?vm:H-vm-lh};}
@@ -527,7 +546,7 @@ async function draw(){
       tot=items.reduce((a,i)=>a+i.g+i.h,0);
       if(tot<=bot0-top0||z<.45)break;
     }
-    let y={post45:H*.44,post11:H*.43,reel:H*.46}[st.fmt]-tot/2;
+    let y={p45:H*.44,p11:H*.43,story:H*.46}[sz]-tot/2;
     y=Math.max(Math.min(y,bot0-tot),top0);
     for(const i of items){y+=i.g;
       if(i.bar){x.fillStyle=P.bar;x.beginPath();x.roundRect((W-bw)/2,y,bw,bh,bh/2);x.fill();}
@@ -539,18 +558,19 @@ async function draw(){
   if(my!==seq)return;
   try{$('out').src=cv.toDataURL('image/png');}
   catch(e){$('msg').textContent='直接打開檔案無法產生圖片，請用網址開啟：https://hr1007.github.io/NF_insmaker/';return;}
-  $('out').classList.toggle('round',st.fmt==='hl');
+  $('out').classList.toggle('round',st.fmt==='hl'&&size==='p11');
 }
 
 let dl=null;
 $('save').addEventListener('click',async()=>{
   if(st.fmt==='photo'&&!photo){$('msg').textContent='先選一張照片。';return;}
-  const sz=st.fmt in HK&&st.psize==='story'?'_限時動態':'';
-  const name=(st.fmt==='hl'?`NF_分類封面_${ICON_N[st.icon]}_${PAL[st.theme].n}`
+  // NF_版面_尺寸_內容.png
+  const sz='_'+PSIZE[sizeOf()].f;
+  const name=(st.fmt==='hl'?`NF_分類封面${sz}_${ICON_N[st.icon]}_${PAL[st.theme].n}`
     :st.fmt==='photo'?`NF_照片內頁${sz}_${(st.pmode==='full'?'':st.plabel.trim())||photoName||'照片'}`
     :st.fmt==='promo'?`NF_優惠頁${sz}_${[st.mtitle.trim(),st.big.trim()].filter(Boolean).join('_')||'優惠'}`
     :st.fmt==='spec'||st.fmt==='feat'?`NF_${FMT[st.fmt].n}${sz}_${[st.ptag.trim(),st[HK[st.fmt]].trim()].filter(Boolean).join('_')||FMT[st.fmt].n}`
-    :`NF_${FMT[st.fmt].n.replace(/[ :]/g,'')}_${(st.title.split('\n')[0]||'封面').trim()}`).replace(/[\\/:*?"<>|]/g,'')+'.png';
+    :`NF_封面${sz}_${(st.title.split('\n')[0]||'封面').trim()}`).replace(/[\\/:*?"<>|]/g,'')+'.png';
   // inside Claude the page is sandboxed and saves through the downloads capability; on an ordinary web host a plain link download works
   if(!dl&&window.claude){$('msg').textContent='這個檢視無法直接下載：請在預覽圖上按右鍵（手機長按）另存圖片。';return;}
   try{
