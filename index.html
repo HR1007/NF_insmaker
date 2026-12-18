@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NF IG 封面產生器</title>
-<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle) and a size (4:5 or 1:1 post, or 9:16 Story and Reels), type the text and download a PNG at Instagram size. Every layout comes in all three sizes, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
+<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle; also product shots, a photo with a price band, photo grids, a white notice, a Facebook + Instagram QR follow card and a thank-you-for-shopping post) and a size (4:5 or 1:1 post, or 9:16 Story and Reels), type the text and download a PNG at Instagram size. Every layout comes in all three sizes, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=70e57dc1"></head>
@@ -68,6 +68,63 @@
       <label class="f">內容字級 <span id="csv"></span><input type="range" id="cs" min="80" max="125" step="5"></label>
     </div>
   </div>
+  <div id="newCtl" class="hide" style="display:grid;gap:18px">
+    <div id="nSizeW"><label class="f" style="margin-bottom:6px">尺寸</label><div class="seg" id="nsz" role="group" aria-label="尺寸"></div></div>
+    <label class="f" id="nPhotoW"><span id="nfilesL">商品照片</span><input type="file" id="nfiles" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div id="nFitW" style="display:grid;gap:18px">
+      <div id="nFitSeg"><label class="f" style="margin-bottom:6px">照片擺放</label><div class="seg" id="nfit" role="group" aria-label="照片擺放"></div></div>
+      <label class="f">左右位置 <span id="npxv"></span><input type="range" id="npx" min="0" max="100" step="1"></label>
+      <label class="f">上下位置 <span id="npyv"></span><input type="range" id="npy" min="0" max="100" step="1"></label>
+    </div>
+    <div id="nGridW"><label class="f" style="margin-bottom:6px">版型</label><div class="seg" id="gmode" role="group" aria-label="版型"></div></div>
+    <div id="nPageW" style="display:grid;gap:18px">
+      <label class="f">小標（活動名稱・日期）<input type="text" id="gtag" maxlength="30"></label>
+      <label class="f">頁面標題<input type="text" id="gtitle" maxlength="20"></label>
+    </div>
+    <div id="nBandW" style="display:grid;gap:18px">
+      <label class="f">標籤（紅色小字）<input type="text" id="ntag" maxlength="24"></label>
+      <label class="f">商品名稱<input type="text" id="nname" maxlength="30"></label>
+      <div><label class="f" style="margin-bottom:6px">價格</label><div class="seg" id="npm" role="group" aria-label="價格"></div></div>
+      <label class="f" id="npriceW">原價<input type="text" id="nprice" maxlength="20"></label>
+      <label class="f" id="nsaleW">特價<input type="text" id="nsale" maxlength="20"></label>
+      <label class="f" id="nnoteW">詢問文字（紅色）<input type="text" id="nnote" maxlength="24"></label>
+    </div>
+    <div id="nNoticeW" style="display:grid;gap:18px">
+      <label class="f">標籤<input type="text" id="otag" maxlength="24"></label>
+      <label class="f">標題第 1 行（黑）<input type="text" id="ot1" maxlength="12"></label>
+      <label class="f">標題第 2 行（紅）<input type="text" id="ot2" maxlength="12"></label>
+      <label class="f">內文（空一行＝段落）<textarea id="obody" style="min-height:150px"></textarea></label>
+      <label class="f">按鈕文字（留空＝不放）<input type="text" id="obtn" maxlength="20"></label>
+      <label class="f">最下面一行<input type="text" id="ofoot" maxlength="40"></label>
+    </div>
+    <div id="nThxW" style="display:grid;gap:18px">
+      <label class="f">標籤（紅色小字）<input type="text" id="ttag" maxlength="24"></label>
+      <label class="f">標題（可寫客人稱呼，記得先問過客人）<input type="text" id="ttitle" maxlength="20"></label>
+      <label class="f">選購商品（留空＝不放）<input type="text" id="tprod" maxlength="34"></label>
+      <label class="f">感謝的話<input type="text" id="tmsg" maxlength="30"></label>
+    </div>
+    <div id="nQrW" style="display:grid;gap:18px">
+      <label class="f">標題<input type="text" id="qt" maxlength="12"></label>
+      <label class="f">副標題<input type="text" id="qs" maxlength="30"></label>
+      <label class="f">FB 名稱<input type="text" id="qfb" maxlength="20"></label>
+      <label class="f">IG 帳號<input type="text" id="qig" maxlength="24"></label>
+    </div>
+  </div>
+  <div id="prodCtl" class="hide" style="display:grid;gap:18px">
+    <div><label class="f" style="margin-bottom:6px">尺寸</label><div class="seg" id="prsize" role="group" aria-label="商品圖尺寸"></div></div>
+    <label class="f">商品照片<input type="file" id="rfile" accept="image/jpeg,image/png,image/webp"></label>
+    <div><label class="f" style="margin-bottom:6px">照片擺放</label><div class="seg" id="rfit" role="group" aria-label="照片擺放"></div></div>
+    <label class="f">照片縮放 <span id="rzv"></span><input type="range" id="rz" min="60" max="200" step="5"></label>
+    <label class="f">左右位置 <span id="rxv"></span><input type="range" id="rx" min="0" max="100" step="1"></label>
+    <label class="f">上下位置 <span id="ryv"></span><input type="range" id="ry" min="0" max="100" step="1"></label>
+    <label class="f">商品名稱<input type="text" id="rtitle" maxlength="40"></label>
+    <label class="f">規格／顏色<input type="text" id="rsub" maxlength="50"></label>
+    <div><label class="f" style="margin-bottom:6px">右上角</label><div class="seg" id="rbadge" role="group" aria-label="右上角"></div></div>
+    <div id="rbOpts" style="display:grid;gap:18px">
+      <label class="f">標籤大字<input type="text" id="rb1" maxlength="8"></label>
+      <label class="f">標籤小字<input type="text" id="rb2" maxlength="24"></label>
+    </div>
+  </div>
   <div id="infoCtl" style="display:grid;gap:18px">
     <div><label class="f" style="margin-bottom:6px">門市資訊</label><div class="seg" id="info" role="group" aria-label="門市資訊"></div></div>
     <div id="infoOpts" class="hide" style="display:grid;gap:18px">
@@ -94,5 +151,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。</p>
 </section>
 </main>
-<script src="js/app.js?v=03ec9e98"></script>
+<script src="js/app.js?v=5afbef1d"></script>
 </body></html>

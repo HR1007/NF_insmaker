@@ -1,7 +1,9 @@
 {
 const RED='#C8141C';
 // 版面. Each one comes in every PSIZE size
-const FMT={cover:{n:'封面'},hl:{n:'分類封面'},photo:{n:'照片內頁'},spec:{n:'規格頁'},feat:{n:'重點頁'},promo:{n:'優惠頁'}};
+const FMT={cover:{n:'封面'},hl:{n:'分類封面'},photo:{n:'照片內頁'},spec:{n:'規格頁'},feat:{n:'重點頁'},promo:{n:'優惠頁'},prod:{n:'商品圖'},price:{n:'實拍價格頁'},grid:{n:'照片拼版'},notice:{n:'白底公告'},qr2:{n:'FB＋IG 追蹤'},thanks:{n:'感謝選購'}};
+// 2026-12 新帳號模板：自己決定尺寸、不吃上面的尺寸／底色／Logo 設定（商品圖例外：吃底色）
+const NEWF=new Set(['prod','price','grid','notice','qr2','thanks']);
 const CATS=[['品牌','品牌 BRAND'],['商品','商品 PRODUCT'],['教學','教學 LESSON'],['活動','活動 EVENT'],['Q&A','Q&A'],['無標籤','']];
 const ICON={
  nf:null,
@@ -146,6 +148,13 @@ function syncCtl(){
   $('lposWrap').classList.toggle('hide',pg);   // page layouts always centre the logo in their bottom band
   $('iconCtl').classList.toggle('hide',!hl);
   if(pg){$('plabelL').textContent=ph?'說明文字':f==='promo'?'標題（例如 全館球拍）':'頁面標題';$('plabel').value=st[HK[f]];}
+  if(NEWF.has(f)){
+    for(const id of ['sizeCtl','gapCtl','textCtl','infoCtl','pageCtl','logoCtl','iconCtl'])$(id).classList.add('hide');
+    $('theme').parentNode.classList.toggle('hide',f!=='prod');
+    $('newCtl').classList.toggle('hide',f==='prod'); $('prodCtl').classList.toggle('hide',f!=='prod');
+    if(f!=='prod')syncNew(); $('hint').textContent=HINT[f]; return;
+  }
+  $('theme').parentNode.classList.remove('hide'); $('newCtl').classList.add('hide'); $('prodCtl').classList.add('hide');
   $('hint').textContent=hl?HINT.def+HINT.hl+(sz==='p11'?HINT.hlRound:sz==='story'?HINT.hlStory:'')
     :pg?(sz==='story'?HINT.story+(ph?HINT.storyPhoto:'')+' ':sz==='p11'?HINT.p11+' ':'')+HINT[f]
     :HINT.def+(sz==='p11'?HINT.p11:sz==='story'?HINT.reel:'');
@@ -257,9 +266,227 @@ for(const k of ['tag','title','sub']) $(k).addEventListener('input',()=>{st[k]=$
 $('ts').addEventListener('input',()=>{st.ts=+$('ts').value;$('tsv').textContent=st.ts;draw();});
 syncCtl();
 
+// 商品圖: same look as the Selkirk product shots. Logo top-left, faint NF mark behind the product, red bar + name bottom-left,
+// shop name bottom-right, 限定款 badge (or three slashes) top-right. All sizes from S = W/1600.
+// o: {fit:'fit'|'frame'|'full', zoom, px, py, title, sub, badge:bool, b1, b2}; im: {photo, logo, mark}; P: palette entry
+function drawProd(x,W,H,P,o,im){
+  const S=W/1600, M=80*S, RED='#C8141C', dark=o.fit==='full'||P.dark;
+  const ph=im.photo;
+  if(o.fit==='fit'){
+    // product shot on a plain ground: faint NF mark behind, photo multiplied so its white background drops out
+    const wh=H*.62, ww=wh*im.mark.width/im.mark.height;
+    x.save();x.globalAlpha=P.dark?.08:.06;
+    const t=document.createElement('canvas');t.width=Math.ceil(ww);t.height=Math.ceil(wh);
+    const tx=t.getContext('2d');tx.drawImage(im.mark,0,0,ww,wh);tx.globalCompositeOperation='source-in';tx.fillStyle=P.dark?'#fff':RED;tx.fillRect(0,0,ww,wh);
+    x.drawImage(t,W*.5-ww*.42,H*.47-wh/2);x.restore();
+    if(ph){
+      const bx=W*.08,by=H*.08,bw=W*.84,bh=H*.78, s=Math.min(bw/ph.width,bh/ph.height)*o.zoom/100, dw=ph.width*s, dh=ph.height*s;
+      const cx=bx+bw/2+(o.px-50)/50*bw*.5, cy=by+bh/2+(o.py-50)/50*bh*.5;
+      x.save();if(!P.dark)x.globalCompositeOperation='multiply';x.drawImage(ph,cx-dw/2,cy-dh/2,dw,dh);x.restore();
+    }
+  }else if(o.fit==='frame'){
+    // photo in a rounded box on the plain ground, between the logo row and the name; the NF mark peeks out around it
+    const lh0=210*S*im.logo.height/im.logo.width, bx=M, by=M+lh0+36*S, bw=W-2*M, bh=H-M-194*S-by, r=24*S;
+    const wh=H*.62, ww=wh*im.mark.width/im.mark.height;
+    const t=document.createElement('canvas');t.width=Math.ceil(ww);t.height=Math.ceil(wh);
+    const tx=t.getContext('2d');tx.drawImage(im.mark,0,0,ww,wh);tx.globalCompositeOperation='source-in';tx.fillStyle=P.dark?'#fff':RED;tx.fillRect(0,0,ww,wh);
+    x.save();x.globalAlpha=P.dark?.08:.06;x.drawImage(t,W*.5-ww*.42,H*.47-wh/2);x.restore();
+    x.save();x.beginPath();x.roundRect(bx,by,bw,bh,r);x.clip();
+    if(ph){const s=Math.max(bw/ph.width,bh/ph.height)*o.zoom/100, dw=ph.width*s, dh=ph.height*s;
+      x.drawImage(ph,bx-(dw-bw)*o.px/100,by-(dh-bh)*o.py/100,dw,dh);}
+    else{x.fillStyle=P.dark?'rgba(255,255,255,.14)':'#ecebe8';x.fillRect(bx,by,bw,bh);}
+    x.restore();
+  }else if(ph){
+    // full-bleed photo; shade top and bottom so the white logo and text stay readable
+    const s=Math.max(W/ph.width,H/ph.height)*o.zoom/100, dw=ph.width*s, dh=ph.height*s;
+    x.drawImage(ph,-(dw-W)*o.px/100,-(dh-H)*o.py/100,dw,dh);
+    let g=x.createLinearGradient(0,0,0,H*.24);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H*.24);
+    g=x.createLinearGradient(0,H*.62,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');x.fillStyle=g;x.fillRect(0,H*.62,W,H*.38);
+  }
+  if(!ph){x.fillStyle=dark?'rgba(255,255,255,.7)':'#8a8885';x.font='500 44px "Noto Sans TC"';x.textAlign='center';x.fillText('選一張照片',W/2,H/2);x.textAlign='start';}
+  const ink=dark?'#fff':'#141414', mute=dark?'rgba(255,255,255,.78)':'#6e6e6e';
+  // logo
+  const lw=210*S, lh=lw*im.logo.height/im.logo.width; x.drawImage(im.logo,M,M,lw,lh);
+  const F=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=(ls||0)+'px';};
+  const fitS=(t,w,s,max)=>{let f=s;for(;f>12;f-=1){F(w,f);if(x.measureText(t).width<=max)break;}return f;};
+  // bottom-left name
+  const by=H-M, tx=M+34*S;
+  x.fillStyle=RED;x.fillRect(M,by-150*S,10*S,150*S);
+  F(900,58*S);x.textBaseline='top';
+  const t1=o.title.trim(), t2=o.sub.trim(), room=W-tx-M-260*S;
+  if(t1){F(900,fitS(t1,900,58*S,room));x.fillStyle=ink;x.fillText(t1,tx,by-150*S);}
+  if(t2){F(500,fitS(t2,500,34*S,room));x.fillStyle=mute;x.fillText(t2,tx,by-68*S);}
+  // bottom-right shop name
+  F(700,26*S,1);const sn='NEW FORMOSA SPORT', sw=x.measureText(sn).width;x.fillStyle=dark?'#fff':RED;x.fillText(sn,W-M-sw,by-40*S);
+  // top-right: badge or slashes
+  if(o.badge&&(o.b1.trim()||o.b2.trim())){
+    const a=o.b1.trim(), b=o.b2.trim();F(900,64*S);const w1=x.measureText(a).width;F(700,24*S,1);const w2=x.measureText(b).width;
+    const bw=Math.max(w1,w2)+70*S, bh=(a&&b)?150*S:104*S, x0=W-M-bw;
+    x.fillStyle=RED;x.beginPath();x.roundRect(x0,M,bw,bh,18*S);x.fill();x.fillStyle='#fff';
+    if(a){F(900,64*S);x.fillText(a,x0+(bw-w1)/2,M+(b?14:18)*S);}
+    if(b){F(700,24*S,1);x.fillText(b,x0+(bw-w2)/2,M+(a?104:40)*S);}
+  }else{
+    for(let i=0;i<3;i++){const X=W-M-i*34*S;x.fillStyle=i===0?RED:(dark?'rgba(255,255,255,.35)':'#e1e1e1');
+      x.beginPath();x.moveTo(X-18*S,M);x.lineTo(X,M);x.lineTo(X-40*S,M+70*S);x.lineTo(X-58*S,M+70*S);x.closePath();x.fill();}
+  }
+  x.textBaseline='alphabetic';x.letterSpacing='0px';
+}
+const PRS={s11:{n:'1:1',wh:[1080,1080]},s45:{n:'4:5',wh:[1080,1350]}};
+let rphoto=null,rphotoName='';
+Object.assign(st,{prsize:'s11',rfit:'fit',rz:100,rx:50,ry:50,rtitle:'SELKIRK BOOMSTIK ST',rsub:'ELONGATED 16MM ｜ 全紅限定 CODE RED',rbadge:'on',rb1:'限定款',rb2:'LIMITED EDITION'});
+HINT.prod='白底商品照：白底或去背的商品照，NF 浮水印會從後面透出來。照片框、滿版照片：適合黑底或情境照（例如三拍合照）。照片框的外框顏色跟著底色走。';
+const prodOpts=()=>({fit:st.rfit,zoom:st.rz,px:st.rx,py:st.ry,title:st.rtitle,sub:st.rsub,badge:st.rbadge==='on',b1:st.rb1,b2:st.rb2});
+seg($('prsize'),Object.entries(PRS).map(([k,v])=>[k,v.n]),'prsize');
+seg($('rfit'),[['fit','白底商品照'],['frame','照片框'],['full','滿版照片']],'rfit');
+seg($('rbadge'),[['on','限定款標籤'],['off','斜線裝飾']],'rbadge',v=>$('rbOpts').classList.toggle('hide',v!=='on'));
+for(const [k,u] of [['rz','%'],['rx',''],['ry','']]){$(k).value=st[k];$(k+'v').textContent=st[k]+u;$(k).addEventListener('input',()=>{st[k]=+$(k).value;$(k+'v').textContent=st[k]+u;draw();});}
+for(const k of ['rtitle','rsub','rb1','rb2']){$(k).value=st[k];$(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});}
+$('rfile').addEventListener('change',()=>{
+  const f=$('rfile').files[0]; if(!f)return;
+  const i=new Image(), u=URL.createObjectURL(f);
+  i.onload=()=>{if(rphoto)URL.revokeObjectURL(rphoto.src);rphoto=i;rphotoName=f.name.replace(/\.[^.]+$/,'');$('msg').textContent='';draw();};
+  i.onerror=()=>{URL.revokeObjectURL(u);$('msg').textContent='這個檔案讀不到。iPhone 的 HEIC 請先轉成 JPG 再選。';};
+  i.src=u;
+});
+
+// ---- 新模板（2026-12-18）：實拍價格頁、照片拼版、白底公告、FB＋IG 追蹤。和貼文備份裡的成品同一套版面數字 ----
+const NQR={fb:'1111111000001010101110111110001111111100000101110010110011010011010100000110111010101111111001010101100010111011011101010001100000111111111001011101101110101101011001001100001010101110110000010100010100010101111101010000011111111010101010101010101010101111111000000000000000011010110001110000000000100111110000100001010111101101111100000100011011010110111111101001100001111101111100001000100010000111111000101100001000111011100110110101000010110001111000110010100000011001101111011110100011001110011010010111011110010110001111011100111100110000010110011111111000010111011011000001011111111011100000111010110100011111000110110000110000000001101010110001011011011011010110011010001001111101000001100011001011000011100101110011010001100100101011100010001100101010011010011010010100011100101111001110010101111001101111100001110101110001101110000110011000100111101010011110111010101010111010111101001101000111001010101100001001000010000001001101001000110100111110000111100110000101000001111010011110001010011100000001111001110011011011001001111000101101101101010000100111111010000000000111110000110101111111000110111111111011101100101000110010101011101100000101011101010011010101110001101110111010010011001001011000111111100011011101000111011010110000001000011001101110101000001100100011001010011101110000010010101110011011000001101010001111111000101010011101111000101001001',ig:'1111111000101011011111100100001111111100000100010111011001101000010100000110111010110101000100111101100010111011011101010001100101110011100101011101101110100011010111101001001000101110110000010010100001111110100100010000011111111010101010101010101010101111111000000000000101010011001011110000000000011011001010000111000010000000011001011000011111111001100101111010111000111000101100000011000010010101110010100000000010110011001101000111110011101000001100110101011000011001001100000100000011011101011001111010111011010000011010001100110011111110010010011011100100110100010011000010010010101110111000100000110001001000110100110010111110000110001111010100110010001010100000011100011110100001010001000101001011010010001111010011110111001000100000110110000001000110101110111110110000011010101101000110100010111100110100011111101001011100101100010101101010101110101001000010110001000111111011010110011111111000100101110110001001000111101011110101011110000111110001000011010111010110000001010000110010000011010100001000001001001001001010011111100011110101101011100011110011111110000000000111001101100011000101000111001111111010111110000111011110101011101100000100000001101111011110110001101010111010101100000111101010111111100111011101011110010100000100110001000000101110100001100011100010110010011001110000010011000100100110000100011111111111111000000000001000100000111001001'};
+Object.assign(st,{nsz:'p45',nfit:'cover',npx:50,npy:50,ntag:'美津濃 Mizuno',nname:'ACROSTRIKE LX',npm:'orig',nprice:'NT$7,900',nsale:'NT$6,900',nnote:'店內優惠價歡迎詢問',
+  gmode:'band',gtag:'新寶島杯・2026.6.7',gtitle:'開幕典禮',
+  otag:'公告 NOTICE',ot1:'歡迎追蹤',ot2:'新寶島官方 IG',obody:'新寶島匹克球官方 IG 開張了！\n\n最新商品、優惠和活動，\n都會在這個帳號第一時間更新。\n歡迎大家追蹤、分享給球友',obtn:'追蹤我們・開啟通知',ofoot:'台南新寶島運動廣場　NEW FORMOSA SPORT',
+  qt:'歡迎追蹤新寶島',qs:'掃描 QR Code，商品、優惠、活動第一手掌握',qfb:'台南新寶島運動廣場',qig:'@newformosasport',
+  ttag:'THANK YOU・感謝選購',ttitle:'感謝您來新寶島選購',tprod:'選購商品｜Selkirk BOOMSTIK ST',tmsg:'祝您打球愉快，歡迎再來店裡坐坐！'});
+Object.assign(HINT,{thanks:'感謝客人來店選購：放 1～2 張客人和商品的合照（2 張按住 Ctrl／⌘ 多選）。1 張時可用左右／上下位置調整裁切。貼文和限動尺寸都有；放客人照片或稱呼前請先問過客人。',
+  price:'商品照放上半部（1080×1080），下面白色價格條：標籤、商品名稱、原價＋「店內優惠價歡迎詢問」。特惠版會把原價劃掉、特價放大。',
+  grid:'一次選 2～4 張照片（按住 Ctrl／⌘ 多選）。「價格條」用在商品細節照；「活動頁」和照片內頁同一個版面，用在活動回顧。',
+  notice:'白底文字公告：NF 標誌、標籤、兩行標題（第二行紅色）、內文、紅色按鈕。內文空一行＝段落間距。',
+  qr2:'左邊 FB、右邊 IG 的 QR Code（已固定連到 facebook.com/NewFormosaSport 和 instagram.com/newformosasport），下面的名稱可以改。'});
+let nph=[], nphName='';
+const NSZ={p45:{n:'貼文 4:5',wh:[1080,1350]},story:{n:'限時動態 9:16',wh:[1080,1920]}};
+seg($('nsz'),Object.entries(NSZ).map(([k,v])=>[k,v.n]),'nsz');
+seg($('nfit'),[['cover','滿版裁切'],['contain','完整放入']],'nfit',syncNew);
+seg($('gmode'),[['band','價格條'],['page','活動頁']],'gmode',syncNew);
+seg($('npm'),[['orig','原價＋詢問'],['sale','特惠（劃掉原價）'],['none','只寫詢問']],'npm',syncNew);
+for(const k of ['npx','npy']){$(k).value=st[k];$(k+'v').textContent=st[k];$(k).addEventListener('input',()=>{st[k]=+$(k).value;$(k+'v').textContent=st[k];draw();});}
+for(const k of ['ntag','nname','nprice','nsale','nnote','gtag','gtitle','ttag','ttitle','tprod','tmsg','otag','ot1','ot2','obody','obtn','ofoot','qt','qs','qfb','qig']){$(k).value=st[k];$(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});}
+$('nfiles').addEventListener('change',()=>{
+  const fs=[...$('nfiles').files].slice(0,st.fmt==='thanks'?2:4); if(!fs.length)return;
+  Promise.all(fs.map(f=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(f);})))
+    .then(a=>{nph.forEach(i=>URL.revokeObjectURL(i.src));nph=a;nphName=fs[0].name.replace(/\.[^.]+$/,'');$('msg').textContent='';draw();})
+    .catch(()=>{$('msg').textContent='有檔案讀不到。iPhone 的 HEIC 請先轉成 JPG 再選。';});
+});
+function syncNew(){
+  const f=st.fmt, on=(id,v)=>$(id).classList.toggle('hide',!v);
+  on('nSizeW',f==='notice'||f==='qr2'||f==='thanks'); on('nPhotoW',f==='price'||f==='grid'||f==='thanks'); on('nFitW',f==='price'||f==='thanks'); on('nFitSeg',f==='price'); on('nThxW',f==='thanks'); on('nGridW',f==='grid');
+  on('nPageW',f==='grid'&&st.gmode==='page'); on('nBandW',f==='price'||(f==='grid'&&st.gmode==='band'));
+  on('nNoticeW',f==='notice'); on('nQrW',f==='qr2'); on('npriceW',st.npm!=='none'); on('nsaleW',st.npm==='sale'); on('nnoteW',st.npm!=='sale');
+  $('nfilesL').textContent=f==='grid'?'照片（2～4 張）':f==='thanks'?'客人照片（1～2 張）':'商品照片';
+}
+const newName=()=>({price:st.nname,grid:st.gmode==='page'?st.gtitle:st.nname,notice:st.ot2,qr2:'FB_IG',thanks:st.ttitle}[st.fmt]||'').trim()||nphName||'圖';
+async function drawNew(my){
+  const f=st.fmt, txt=[st.ntag,st.nname,st.nprice,st.nsale,st.nnote,st.gtag,st.gtitle,st.otag,st.ot1,st.ot2,st.obody,st.obtn,st.ofoot,st.qt,st.qs,st.qfb,st.qig,st.ttag,st.ttitle,st.tprod,st.tmsg,'原價→｜選照片FOLLOWUSFACEBOOKINSTAGRAM臉書粉專IG帳號'].join('');
+  try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,txt)));}catch(e){}
+  const mk=await img('mark_red.png'); if(my!==seq)return;
+  const [W,H]=(f==='notice'||f==='qr2'||f==='thanks')?NSZ[st.nsz].wh:[1080,1350]; cv.width=W; cv.height=H;
+  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.textBaseline='top';
+  const INK='#111', GR='#6e6e6e';
+  const sF=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=(ls||0)+'px';};
+  const fitF=(t,w,s,max,ls)=>{let z=s;for(;z>14;z-=2){sF(w,z,ls);if(x.measureText(t).width<=max)break;}return z;};
+  const ct=(t,w,s,c,y,ls,cx=W/2,max=W-120)=>{if(!t)return;const z=fitF(t,w,s,max,ls);sF(w,z,ls);const m=x.measureText(t).width-(ls||0);x.fillStyle=c;x.fillText(t,cx-m/2,y);};
+  const markAt=(cx,y,mw,mh)=>{const s=Math.min(mw/mk.width,mh/mk.height),w=mk.width*s,h=mk.height*s;x.drawImage(mk,cx-w/2,y,w,h);return h;};
+  const cover=(ph,X,Y,w,h,fx=.5,fy=.5)=>{const s=Math.max(w/ph.width,h/ph.height),dw=ph.width*s,dh=ph.height*s;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.drawImage(ph,X-(dw-w)*fx,Y-(dh-h)*fy,dw,dh);x.restore();};
+  const ph0=(X,Y,w,h,t)=>{x.fillStyle='#ecebe8';x.fillRect(X,Y,w,h);ct(t,500,40,'#8a8885',Y+h/2-24);};
+  const boxes=(n,X,Y,w,h,G=8)=>{const a=Math.floor((w-G)/2),b=Math.floor((h-G)/2);
+    if(n===1)return [[X,Y,w,h]]; if(n===2)return [[X,Y,a,h],[X+a+G,Y,w-a-G,h]];
+    if(n===3){const h1=Math.round(h*.58);return [[X,Y,w,h1],[X,Y+h1+G,a,h-h1-G],[X+a+G,Y+h1+G,w-a-G,h-h1-G]];}
+    return [[X,Y,a,b],[X+a+G,Y,w-a-G,b],[X,Y+b+G,a,h-b-G],[X+a+G,Y+b+G,w-a-G,h-b-G]];};
+  const band=()=>{
+    x.fillStyle=RED;x.fillRect(0,1080,1080,8);
+    sF(700,30);x.fillStyle=RED;x.fillText(st.ntag.trim(),64,1124);
+    const nm=st.nname.trim();sF(900,fitF(nm,900,52,1080-64-240));x.fillStyle=INK;x.fillText(nm,64,1168);
+    let X=64; const pr=st.nprice.trim();
+    if(st.npm==='orig'&&pr){const t='原價 '+pr;sF(700,34);x.fillStyle=INK;x.fillText(t,X,1254);X+=x.measureText(t).width+18;}
+    if(st.npm==='sale'){const t='原價 '+pr;sF(500,34);x.fillStyle='#969696';x.fillText(t,X,1258);const w=x.measureText(t).width;x.fillRect(X-2,1258+21,w+4,3);X+=w+22;
+      sF(700,38);x.fillStyle=INK;x.fillText('→',X,1254);X+=x.measureText('→').width+18;sF(900,56);x.fillStyle=RED;x.fillText(st.nsale.trim(),X,1236);}
+    else if(st.nnote.trim()){sF(500,30);x.fillStyle=RED;x.fillText((st.npm==='orig'&&pr?'｜':'')+st.nnote.trim(),X,1258);}
+    const s=Math.min(130/mk.width,110/mk.height),w=mk.width*s,h=mk.height*s;x.drawImage(mk,1080-64-w,1350-60-h,w,h);
+  };
+  if(f==='price'){
+    const ph=nph[0];
+    if(!ph)ph0(0,0,1080,1080,'選一張商品照片');
+    else if(st.nfit==='cover')cover(ph,0,0,1080,1080,st.npx/100,st.npy/100);
+    else{const t=document.createElement('canvas');t.width=t.height=1;const tx=t.getContext('2d');tx.drawImage(ph,0,0,8,8,0,0,1,1);
+      let bg='#fff';try{const d=tx.getImageData(0,0,1,1).data;bg=`rgb(${d[0]},${d[1]},${d[2]})`;}catch(e){}
+      x.fillStyle=bg;x.fillRect(0,0,1080,1080);const s=Math.min(1040/ph.width,1060/ph.height),dw=ph.width*s,dh=ph.height*s;x.drawImage(ph,(1080-dw)/2,(1080-dh)/2,dw,dh);}
+    band();
+  }else if(f==='grid'){
+    const page=st.gmode==='page', [X,Y,w,h]=page?[0,300,1080,810]:[0,0,1080,1080];
+    if(!nph.length)ph0(X,Y,w,h,'選 2～4 張照片');
+    else boxes(nph.length,X,Y,w,h).forEach(([bx,by,bw,bh],i)=>{const p=nph[i];cover(p,bx,by,bw,bh,.5,p.height>p.width?.35:.45);});
+    if(page){ct(st.gtag.trim(),700,30,RED,140,9.6);ct(st.gtitle.trim(),900,58,INK,205,0);markAt(W/2,1110+(240-80)/2,96,80);}
+    else band();
+  }else if(f==='thanks'){
+    // event-page look: red tag + title on top, photo(s) full width, purchase line + thanks + red mark under it
+    const S=st.nsz==='story', g=S?{tag:290,title:345,y:450,h:990}:{tag:110,title:165,y:270,h:780};
+    ct(st.ttag.trim(),700,30,RED,g.tag,9.6); ct(st.ttitle.trim(),900,58,INK,g.title,0,W/2,960);
+    if(!nph.length)ph0(0,g.y,W,g.h,'選 1～2 張客人照片');
+    else if(nph.length===1)cover(nph[0],0,g.y,W,g.h,st.npx/100,st.npy/100);
+    else boxes(2,0,g.y,W,g.h).forEach(([bx,by,bw,bh],i)=>cover(nph[i],bx,by,bw,bh,.5,.4));
+    let y=g.y+g.h+34; const pr=st.tprod.trim();
+    if(pr){ct(pr,700,34,RED,y,1,W/2,960);y+=58;}
+    if(st.tmsg.trim()){ct(st.tmsg.trim(),500,34,'#5a5a5a',y,1,W/2,960);y+=60;}
+    const end=S?1670:1310; markAt(W/2,y+Math.max(0,(end-y-80)/2),96,80);
+  }else if(f==='notice'){
+    const y0=st.nsz==='story'?330:110;
+    markAt(W/2,y0,150,120);
+    ct(st.otag.trim(),700,32,RED,y0+190,8);
+    ct(st.ot1.trim(),900,96,INK,y0+280,0,W/2,960); ct(st.ot2.trim(),900,96,RED,y0+404,0,W/2,960);
+    let y=y0+564; x.fillStyle=RED;x.beginPath();x.roundRect((W-88)/2,y,88,12,6);x.fill(); y+=70;
+    for(const l of st.obody.split('\n').map(s=>s.trim()).slice(0,9)){if(l){ct(l,500,40,'#5a5a5a',y,0,W/2,960);y+=64;}else y+=30;}
+    const bt=st.obtn.trim(); if(bt){y+=40;x.fillStyle=RED;x.beginPath();x.roundRect((W-560)/2,y,560,84,42);x.fill();ct(bt,900,40,'#fff',y+18,0,W/2,520);}
+    ct(st.ofoot.trim(),700,28,'#969696',H-110,0);
+  }else{
+    const y0=st.nsz==='story'?300:60;
+    markAt(W/2,y0,130,105);
+    ct('FOLLOW US',700,32,RED,y0+160,10); ct(st.qt.trim(),900,92,INK,y0+225,0,W/2,960); ct(st.qs.trim(),500,34,GR,y0+350,0);
+    const cw=455,gap=50,x0=(W-2*cw-gap)/2,cy=y0+450;
+    const qr=(bits,X,Y,size)=>{const n=Math.round(Math.sqrt(bits.length)),s=size/n,fin=(r,c)=>(r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7);
+      x.fillStyle=INK;for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(bits[r*n+c]==='1'&&!fin(r,c))x.fillRect(X+c*s,Y+r*s,s+.6,s+.6);
+      for(const [fc,fr] of [[0,0],[n-7,0],[0,n-7]]){x.strokeStyle=INK;x.lineWidth=s;x.beginPath();x.roundRect(X+(fc+.5)*s,Y+(fr+.5)*s,6*s,6*s,1.6*s);x.stroke();
+        x.fillStyle=RED;x.beginPath();x.roundRect(X+(fc+2)*s,Y+(fr+2)*s,3*s,3*s,.7*s);x.fill();}
+      const w=size*.22,p=size*.03;x.fillStyle='#fff';x.beginPath();x.roundRect(X+(size-w)/2-p,Y+(size-w)/2-p,w+2*p,w+2*p,12);x.fill();
+      const k=Math.min(w/mk.width,w/mk.height);x.drawImage(mk,X+(size-mk.width*k)/2,Y+(size-mk.height*k)/2,mk.width*k,mk.height*k);};
+    [['FACEBOOK',NQR.fb,'臉書粉專',st.qfb],['INSTAGRAM',NQR.ig,'IG 帳號',st.qig]].forEach(([lb,bits,l1,l2],i)=>{
+      const X=x0+i*(cw+gap); x.fillStyle='#f6f6f6';x.beginPath();x.roundRect(X,cy,cw,cw+250,36);x.fill();
+      ct(lb,900,34,RED,cy+40,6,X+cw/2,cw-40);
+      x.fillStyle='#fff';x.beginPath();x.roundRect(X+30,cy+95,cw-60,cw-110,24);x.fill();
+      qr(bits,X+60,cy+120,cw-120);
+      ct(l1,500,30,GR,cy+cw+40,0,X+cw/2,cw-40); ct(l2.trim(),900,40,INK,cy+cw+96,0,X+cw/2,cw-40);});
+    ct('台南新寶島運動廣場　NEW FORMOSA SPORT',700,28,'#969696',H-90,0);
+  }
+  x.textBaseline='alphabetic';x.letterSpacing='0px';
+  if(my!==seq)return;
+  try{$('out').src=cv.toDataURL('image/png');}catch(e){$('msg').textContent='無法產生圖片。';}
+  $('out').classList.remove('round');
+}
 let seq=0;
 async function draw(){
   const my=++seq;
+  if(NEWF.has(st.fmt)){
+    if(st.fmt!=='prod')return drawNew(my);
+    const P=PAL[st.theme];
+    const o=prodOpts(), dk=o.fit==='full'||P.dark;
+    try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,st.rtitle+st.rsub+st.rb1+st.rb2+'NEW FORMOSA SPORT選一張照片')));}catch(e){}
+    const [lg,mk]=await Promise.all([img(logoSrc('stack',dk)),img('mark_red.png')]);
+    if(my!==seq)return;
+    const [W,H]=PRS[st.prsize].wh; cv.width=W; cv.height=H;
+    const x=cv.getContext('2d'); x.fillStyle=P.bg; x.fillRect(0,0,W,H);
+    drawProd(x,W,H,P,o,{photo:rphoto,logo:lg,mark:mk});
+    if(my!==seq)return;
+    try{$('out').src=cv.toDataURL('image/png');}catch(e){$('msg').textContent='無法產生圖片。';}
+    $('out').classList.remove('round');
+    return;
+  }
   const text=[st.tag,st.title,st.sub,st.iaddr,st.ihours,st.iphone,st.ptag,st.plabel,st.stitle,st.ftitle,st.mtitle,st.big,st.msub,st.specs,st.pros,st.pill,st.feats,'選一張照片在左側輸入內容0123456789・'].join('');
   try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,text)));}catch(e){}
   const P=PAL[st.theme], red=P.dark, inkC=P.icon, hl=st.fmt==='hl', isPhoto=st.fmt==='photo', full=isPhoto&&st.pmode==='full', isPage=st.fmt in HK;
@@ -564,9 +791,13 @@ async function draw(){
 let dl=null;
 $('save').addEventListener('click',async()=>{
   if(st.fmt==='photo'&&!photo){$('msg').textContent='先選一張照片。';return;}
+  if(st.fmt==='prod'&&!rphoto){$('msg').textContent='先選一張商品照片。';return;}
+  if(['price','grid','thanks'].includes(st.fmt)&&!nph.length){$('msg').textContent='先選照片。';return;}
   // NF_版面_尺寸_內容.png
   const sz='_'+PSIZE[sizeOf()].f;
-  const name=(st.fmt==='hl'?`NF_分類封面${sz}_${ICON_N[st.icon]}_${PAL[st.theme].n}`
+  const name=(st.fmt==='prod'?`NF_商品圖_${PRS[st.prsize].n.replace(':','x')}_${st.rsub.trim()||rphotoName||'商品'}`
+    :NEWF.has(st.fmt)?`NF_${FMT[st.fmt].n.replace(/[ :+＋]/g,'')}_${newName()}`
+    :st.fmt==='hl'?`NF_分類封面${sz}_${ICON_N[st.icon]}_${PAL[st.theme].n}`
     :st.fmt==='photo'?`NF_照片內頁${sz}_${(st.pmode==='full'?'':st.plabel.trim())||photoName||'照片'}`
     :st.fmt==='promo'?`NF_優惠頁${sz}_${[st.mtitle.trim(),st.big.trim()].filter(Boolean).join('_')||'優惠'}`
     :st.fmt==='spec'||st.fmt==='feat'?`NF_${FMT[st.fmt].n}${sz}_${[st.ptag.trim(),st[HK[st.fmt]].trim()].filter(Boolean).join('_')||FMT[st.fmt].n}`
