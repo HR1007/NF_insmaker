@@ -102,6 +102,13 @@
       <label class="f">標題（可寫客人稱呼，記得先問過客人）<input type="text" id="ttitle" maxlength="20"></label>
       <label class="f">選購商品（留空＝不放）<input type="text" id="tprod" maxlength="34"></label>
       <label class="f">感謝的話<input type="text" id="tmsg" maxlength="30"></label>
+    <div id="stW" style="display:grid;gap:12px">
+      <label class="f" style="margin-bottom:0">遮臉貼紙（客人個資）</label>
+      <div class="seg"><button type="button" id="stAdd">＋ 加一張貼紙</button><button type="button" id="stDel" disabled>刪除選取的貼紙</button></div>
+      <p class="msg" id="stN" style="margin:0"></p>
+      <label class="f" id="stSzW">貼紙大小 <span id="stszv"></span><input type="range" id="stsz" min="50" max="300" step="5"></label>
+      <div><label class="f" style="margin-bottom:6px">貼紙樣式</label><div class="seg" id="stst" role="group" aria-label="貼紙樣式"></div></div>
+    </div>
     </div>
     <div id="nQrW" style="display:grid;gap:18px">
       <label class="f">標題<input type="text" id="qt" maxlength="12"></label>
@@ -160,5 +167,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。</p>
 </section>
 </main>
-<script src="js/app.js?v=d79f12dc"></script>
+<script src="js/app.js?v=45bc6b35"></script>
 </body></html>

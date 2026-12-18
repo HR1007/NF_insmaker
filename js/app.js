@@ -377,7 +377,7 @@ $('nfiles').addEventListener('change',()=>{
 });
 function syncNew(){
   const f=st.fmt, on=(id,v)=>$(id).classList.toggle('hide',!v);
-  on('nSizeW',f==='notice'||f==='qr2'||f==='thanks'); on('nPhotoW',f==='price'||f==='grid'||f==='thanks'); on('nFitW',f==='price'||f==='thanks'); on('nFitSeg',f==='price'); on('nThxW',f==='thanks'); on('nGridW',f==='grid');
+  on('nSizeW',f==='notice'||f==='qr2'||f==='thanks'); on('nPhotoW',f==='price'||f==='grid'||f==='thanks'); on('nFitW',f==='price'||f==='thanks'); on('nFitSeg',f==='price'); on('nThxW',f==='thanks'); $('out').style.touchAction=f==='thanks'?'none':''; $('out').style.cursor=f==='thanks'&&st.stk.length?'move':''; on('nGridW',f==='grid');
   on('nPageW',f==='grid'&&st.gmode==='page'); on('nBandW',f==='price'||(f==='grid'&&st.gmode==='band'));
   on('nNoticeW',f==='notice'); on('nQrW',f==='qr2'); on('npriceW',st.npm!=='none'); on('nsaleW',st.npm==='sale'); on('nnoteW',st.npm!=='sale');
   $('nfilesL').textContent=f==='grid'?'照片（2～4 張）':f==='thanks'?'客人照片（1～2 張）':'商品照片';
@@ -433,6 +433,7 @@ async function drawNew(my){
     if(!nph.length)ph0(0,g.y,W,g.h,'選 1～2 張客人照片');
     else if(nph.length===1)cover(nph[0],0,g.y,W,g.h,st.npx/100,st.npy/100);
     else boxes(2,0,g.y,W,g.h).forEach(([bx,by,bw,bh],i)=>cover(nph[i],bx,by,bw,bh,.5,.4));
+    await drawStickers(x); if(my!==seq)return;
     let y=g.y+g.h+34; const pr=st.tprod.trim();
     if(pr){ct(pr,700,34,RED,y,1,W/2,960);y+=58;}
     if(st.tmsg.trim()){ct(st.tmsg.trim(),500,34,'#5a5a5a',y,1,W/2,960);y+=60;}
@@ -533,6 +534,43 @@ async function drawVideo(my){
   $('out').classList.remove('round'); $('out').style.background=m==='cover'?'':checker;
 }
 const videoName=()=>({cover:'Reels封面',caption:'字卡',label:'角標'}[st.vmode])+'_'+((st.vmode==='label'?st.vlabel:st.vtitle.split('\n')[0]).replace(/[{}]/g,'').trim()||vphName||'影片');
+// ---- 感謝選購：NF 貼紙，拖到客人臉上遮住（個資）。在預覽圖上按住拖曳；點空白處＝把選取的貼紙移過去 ----
+Object.assign(st,{stk:[],stsel:-1,stst:'red'});
+HINT.thanks+=' 要遮臉：按「＋ 加一張貼紙」，再到右邊預覽圖上按住貼紙拖到臉上，用「貼紙大小」調大小；可以加好幾張。';
+seg($('stst'),[['red','紅底白標'],['white','白底紅標']],'stst');
+const syncStk=()=>{const s=st.stk[st.stsel];$('stSzW').classList.toggle('hide',!s);$('stDel').disabled=!s;
+  if(s){$('stsz').value=s.r;$('stszv').textContent=s.r;}$('stN').textContent=st.stk.length?`共 ${st.stk.length} 張，目前選第 ${st.stsel+1} 張`:'';};
+$('stAdd').addEventListener('click',()=>{if(st.stk.length>=8)return;st.stk.push({x:540,y:(st.nsz==='story'?945:660)+st.stk.length*40,r:110});st.stsel=st.stk.length-1;syncStk();draw();});
+$('stDel').addEventListener('click',()=>{if(st.stsel<0)return;st.stk.splice(st.stsel,1);st.stsel=st.stk.length-1;syncStk();draw();});
+$('stsz').addEventListener('input',()=>{const s=st.stk[st.stsel];if(!s)return;s.r=+$('stsz').value;$('stszv').textContent=s.r;draw();});
+{
+  const out=$('out'); let drag=-1, dx=0, dy=0, raf=0;
+  const pt=e=>{const b=out.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height];};
+  const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});};
+  out.addEventListener('pointerdown',e=>{
+    if(st.fmt!=='thanks'||!st.stk.length)return;
+    const [px,py]=pt(e); let hit=-1;
+    st.stk.forEach((s,i)=>{if(Math.hypot(px-s.x,py-s.y)<=s.r*1.1)hit=i;});
+    if(hit<0){hit=st.stsel<0?st.stk.length-1:st.stsel;const s=st.stk[hit];s.x=px;s.y=py;}
+    st.stsel=hit; drag=hit; dx=st.stk[hit].x-px; dy=st.stk[hit].y-py;
+    out.setPointerCapture(e.pointerId); e.preventDefault(); syncStk(); redraw();
+  });
+  out.addEventListener('pointermove',e=>{if(drag<0)return;const [px,py]=pt(e),s=st.stk[drag];
+    s.x=Math.max(0,Math.min(cv.width,px+dx));s.y=Math.max(0,Math.min(cv.height,py+dy));redraw();});
+  const up=()=>{drag=-1;}; out.addEventListener('pointerup',up); out.addEventListener('pointercancel',up);
+  out.addEventListener('dragstart',e=>e.preventDefault());
+}
+// draws every sticker: a disc with the NF mark, thin ring in the other colour
+async function drawStickers(x){
+  if(!st.stk.length)return;
+  const red=st.stst==='red', m=await img(red?'mark_white.png':'mark_red.png');
+  for(const s of st.stk){
+    x.save();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=s.r*.12;x.shadowOffsetY=s.r*.04;
+    x.fillStyle=red?RED:'#fff';x.beginPath();x.arc(s.x,s.y,s.r,0,Math.PI*2);x.fill();x.restore();
+    x.strokeStyle=red?'#fff':RED;x.lineWidth=Math.max(4,s.r*.06);x.beginPath();x.arc(s.x,s.y,s.r-x.lineWidth/2,0,Math.PI*2);x.stroke();
+    const k=Math.min(s.r*1.05/m.width,s.r*.9/m.height),w=m.width*k,h=m.height*k;x.drawImage(m,s.x-w/2,s.y-h/2+s.r*.02,w,h);
+  }
+}
 let seq=0;
 async function draw(){
   const my=++seq;
