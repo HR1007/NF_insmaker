@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NF IG 封面產生器</title>
-<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle; also product shots, a photo with a price band, photo grids, a white notice, a Facebook + Instagram QR follow card and a thank-you-for-shopping post) and a size (4:5 or 1:1 post, or 9:16 Story and Reels), type the text and download a PNG at Instagram size. Every layout comes in all three sizes, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
+<meta name="claude:search" content="An Instagram image maker for a pickleball shop: pick a layout (cover, highlight cover, photo page, spec sheet, feature cards or a sale ad with a huge discount in the middle; also product shots, a photo with a price band, photo grids, a white notice, a Facebook + Instagram QR follow card, a thank-you-for-shopping post, and short-video kits: Reels cover, transparent caption cards and corner labels) and a size (4:5 or 1:1 post, or 9:16 Story and Reels), type the text and download a PNG at Instagram size. Every layout comes in all three sizes, and every layout but the highlight cover can add the store's address, hours and phone. Red, white or black backgrounds with the NF logo in several lockups. Works like a simple social-media template or cover generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=70e57dc1"></head>
@@ -125,6 +125,15 @@
       <label class="f">標籤小字<input type="text" id="rb2" maxlength="24"></label>
     </div>
   </div>
+  <div id="videoCtl" class="hide" style="display:grid;gap:18px">
+    <div><label class="f" style="margin-bottom:6px">模板</label><div class="seg" id="vmode" role="group" aria-label="短影片模板"></div></div>
+    <label class="f" id="vfileW">影片截圖（直式）<input type="file" id="vfile" accept="image/jpeg,image/png,image/webp"></label>
+    <label class="f" id="vtitleW">字卡文字（一行一張；{ } 括起來＝紅字）<textarea id="vtitle" style="min-height:96px"></textarea></label>
+    <label class="f" id="vyW">上下位置（%） <span id="vyv"></span><input type="range" id="vy" min="15" max="85" step="1"></label>
+    <label class="f" id="vsW">字級 <span id="vsv"></span><input type="range" id="vs" min="44" max="96" step="2"></label>
+    <div id="vlabW"><label class="f" style="margin-bottom:6px">角標</label><div class="seg" id="vlab" role="group" aria-label="角標"></div></div>
+    <label class="f" id="vlabelW">角標文字（留空＝只有紅線）<input type="text" id="vlabel" maxlength="40"></label>
+  </div>
   <div id="infoCtl" style="display:grid;gap:18px">
     <div><label class="f" style="margin-bottom:6px">門市資訊</label><div class="seg" id="info" role="group" aria-label="門市資訊"></div></div>
     <div id="infoOpts" class="hide" style="display:grid;gap:18px">
@@ -151,5 +160,5 @@
   <p class="hint" id="hint">預覽即為實際輸出尺寸。</p>
 </section>
 </main>
-<script src="js/app.js?v=5afbef1d"></script>
+<script src="js/app.js?v=d79f12dc"></script>
 </body></html>

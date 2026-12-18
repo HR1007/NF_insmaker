@@ -1,9 +1,9 @@
 {
 const RED='#C8141C';
 // 版面. Each one comes in every PSIZE size
-const FMT={cover:{n:'封面'},hl:{n:'分類封面'},photo:{n:'照片內頁'},spec:{n:'規格頁'},feat:{n:'重點頁'},promo:{n:'優惠頁'},prod:{n:'商品圖'},price:{n:'實拍價格頁'},grid:{n:'照片拼版'},notice:{n:'白底公告'},qr2:{n:'FB＋IG 追蹤'},thanks:{n:'感謝選購'}};
+const FMT={cover:{n:'封面'},hl:{n:'分類封面'},photo:{n:'照片內頁'},spec:{n:'規格頁'},feat:{n:'重點頁'},promo:{n:'優惠頁'},prod:{n:'商品圖'},price:{n:'實拍價格頁'},grid:{n:'照片拼版'},notice:{n:'白底公告'},qr2:{n:'FB＋IG 追蹤'},thanks:{n:'感謝選購'},video:{n:'短影片'}};
 // 2026-12 新帳號模板：自己決定尺寸、不吃上面的尺寸／底色／Logo 設定（商品圖例外：吃底色）
-const NEWF=new Set(['prod','price','grid','notice','qr2','thanks']);
+const NEWF=new Set(['prod','price','grid','notice','qr2','thanks','video']);
 const CATS=[['品牌','品牌 BRAND'],['商品','商品 PRODUCT'],['教學','教學 LESSON'],['活動','活動 EVENT'],['Q&A','Q&A'],['無標籤','']];
 const ICON={
  nf:null,
@@ -151,10 +151,10 @@ function syncCtl(){
   if(NEWF.has(f)){
     for(const id of ['sizeCtl','gapCtl','textCtl','infoCtl','pageCtl','logoCtl','iconCtl'])$(id).classList.add('hide');
     $('theme').parentNode.classList.toggle('hide',f!=='prod');
-    $('newCtl').classList.toggle('hide',f==='prod'); $('prodCtl').classList.toggle('hide',f!=='prod');
-    if(f!=='prod')syncNew(); $('hint').textContent=HINT[f]; return;
+    $('newCtl').classList.toggle('hide',f==='prod'||f==='video'); $('prodCtl').classList.toggle('hide',f!=='prod'); $('videoCtl').classList.toggle('hide',f!=='video'); $('out').style.background='';
+    if(f==='video')syncVideo(); else if(f!=='prod')syncNew(); $('hint').textContent=HINT[f]; return;
   }
-  $('theme').parentNode.classList.remove('hide'); $('newCtl').classList.add('hide'); $('prodCtl').classList.add('hide');
+  $('theme').parentNode.classList.remove('hide'); $('newCtl').classList.add('hide'); $('prodCtl').classList.add('hide'); $('videoCtl').classList.add('hide'); $('out').style.background='';
   $('hint').textContent=hl?HINT.def+HINT.hl+(sz==='p11'?HINT.hlRound:sz==='story'?HINT.hlStory:'')
     :pg?(sz==='story'?HINT.story+(ph?HINT.storyPhoto:'')+' ':sz==='p11'?HINT.p11+' ':'')+HINT[f]
     :HINT.def+(sz==='p11'?HINT.p11:sz==='story'?HINT.reel:'');
@@ -382,8 +382,9 @@ function syncNew(){
   on('nNoticeW',f==='notice'); on('nQrW',f==='qr2'); on('npriceW',st.npm!=='none'); on('nsaleW',st.npm==='sale'); on('nnoteW',st.npm!=='sale');
   $('nfilesL').textContent=f==='grid'?'照片（2～4 張）':f==='thanks'?'客人照片（1～2 張）':'商品照片';
 }
-const newName=()=>({price:st.nname,grid:st.gmode==='page'?st.gtitle:st.nname,notice:st.ot2,qr2:'FB_IG',thanks:st.ttitle}[st.fmt]||'').trim()||nphName||'圖';
+const newName=()=>({price:st.nname,grid:st.gmode==='page'?st.gtitle:st.nname,notice:st.ot2,qr2:'FB_IG',thanks:st.ttitle,video:videoName()}[st.fmt]||'').trim()||nphName||'圖';
 async function drawNew(my){
+  if(st.fmt==='video')return drawVideo(my);
   const f=st.fmt, txt=[st.ntag,st.nname,st.nprice,st.nsale,st.nnote,st.gtag,st.gtitle,st.otag,st.ot1,st.ot2,st.obody,st.obtn,st.ofoot,st.qt,st.qs,st.qfb,st.qig,st.ttag,st.ttitle,st.tprod,st.tmsg,'原價→｜選照片FOLLOWUSFACEBOOKINSTAGRAM臉書粉專IG帳號'].join('');
   try{await Promise.all([500,700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,txt)));}catch(e){}
   const mk=await img('mark_red.png'); if(my!==seq)return;
@@ -469,6 +470,69 @@ async function drawNew(my){
   try{$('out').src=cv.toDataURL('image/png');}catch(e){$('msg').textContent='無法產生圖片。';}
   $('out').classList.remove('round');
 }
+// ---- 短影片模板（2026-12-18）：和 Selkirk 介紹影片同一套字卡。字卡、角標是透明 PNG，疊在影片上用；封面是 9:16 Reels 封面 ----
+Object.assign(st,{vmode:'cover',vtitle:'萬眾期待 {Selkirk}\n最新款 {BOOMSTIK} 上架',vlabel:'SELKIRK BOOMSTIK ST — 4 COLORS',vy:62,vs:66,vlab:'on'});
+HINT.video='字卡：白色斜框字幕，{ } 括起來的字會變紅色，例如「目前有 {4} 個顏色」；每行一張字卡疊在一起。字卡和角標下載的是透明 PNG（預覽的格子＝透明），放進剪映／CapCut 疊在影片上。封面：選一張影片截圖，做成 Reels 封面。';
+let vph=null,vphName='';
+seg($('vmode'),[['cover','Reels 封面'],['caption','字卡（透明）'],['label','角標（透明）']],'vmode',syncVideo);
+seg($('vlab'),[['on','放角標'],['off','不放']],'vlab',syncVideo);
+for(const k of ['vy','vs']){$(k).value=st[k];$(k+'v').textContent=st[k];$(k).addEventListener('input',()=>{st[k]=+$(k).value;$(k+'v').textContent=st[k];draw();});}
+for(const k of ['vtitle','vlabel']){$(k).value=st[k];$(k).addEventListener('input',()=>{st[k]=$(k).value;draw();});}
+$('vfile').addEventListener('change',()=>{
+  const f=$('vfile').files[0]; if(!f)return;
+  const i=new Image(), u=URL.createObjectURL(f);
+  i.onload=()=>{if(vph)URL.revokeObjectURL(vph.src);vph=i;vphName=f.name.replace(/\.[^.]+$/,'');$('msg').textContent='';draw();};
+  i.onerror=()=>{URL.revokeObjectURL(u);$('msg').textContent='這個檔案讀不到。iPhone 的 HEIC 請先轉成 JPG 再選。';};
+  i.src=u;
+});
+function syncVideo(){
+  const m=st.vmode, on=(id,v)=>$(id).classList.toggle('hide',!v);
+  on('vfileW',m==='cover'); on('vtitleW',m!=='label'); on('vyW',m!=='label'); on('vsW',m!=='label'); on('vlabW',m!=='label'); on('vlabelW',m==='label'||st.vlab==='on');
+}
+const checker='repeating-conic-gradient(#c9c9c9 0 25%,#ececec 0 50%) 0 0/40px 40px';
+async function drawVideo(my){
+  const txt=st.vtitle+st.vlabel+'選一張影片截圖';
+  try{await Promise.all([700,900].map(w=>document.fonts.load(`${w} 40px "Noto Sans TC"`,txt)));}catch(e){}
+  const mk=await img('mark_white.png'); if(my!==seq)return;
+  const W=1080,H=1920,m=st.vmode; cv.width=W; cv.height=H;
+  const x=cv.getContext('2d'); x.clearRect(0,0,W,H); x.textBaseline='alphabetic';
+  const sF=(w,s,ls)=>{x.font=`${w} ${s}px "Noto Sans TC"`;x.letterSpacing=(ls||0)+'px';};
+  const poly=(pts,c)=>{x.fillStyle=c;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();};
+  // one white slanted plate centred on cy; {} = red words; size from the 字級 slider, shrunk to fit 960px
+  const plate=(line,cy,base)=>{
+    const runs=line.split(/(\{[^}]*\})/).filter(Boolean).map(p=>p[0]==='{'&&p.endsWith('}')?[p.slice(1,-1),RED]:[p,'#111']);
+    const k=base/66, padx=54*k, h=120*k, sk=28*k; let fs=base, tw;
+    for(;fs>24;fs-=2){sF(900,fs);tw=runs.reduce((a,[t])=>a+x.measureText(t).width,0);if(tw+2*padx+sk<=960)break;}
+    const bw=tw+2*padx+sk, ox=(W-bw)/2, y0=cy-h/2;
+    poly([[ox+sk,y0],[ox+bw,y0],[ox+bw-sk,y0+h],[ox,y0+h]],'#fff');
+    poly([[ox+sk-22*k,y0],[ox+sk-8*k,y0],[ox-8*k,y0+h],[ox-22*k,y0+h]],RED);
+    poly([[ox+bw*.55+10*k,y0+h+10*k],[ox+bw-sk+6*k,y0+h+10*k],[ox+bw-sk+2*k,y0+h+18*k],[ox+bw*.55+6*k,y0+h+18*k]],RED);
+    sF(900,fs); const mm=x.measureText('國'), base_y=y0+h/2+(mm.actualBoundingBoxAscent-mm.actualBoundingBoxDescent)/2;
+    let X=ox+sk/2+padx; for(const [t,c] of runs){x.fillStyle=c;x.fillText(t,X,base_y);X+=x.measureText(t).width;}
+    return h;
+  };
+  const label=()=>{
+    poly([[0,64],[430,64],[420,74],[0,74]],RED); poly([[0,86],[300,86],[295,92],[0,92]],RED);
+    const t=st.vlabel.trim(); if(t){sF(700,30);const w=x.measureText(t).width;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(30,104,w+24,46);x.fillStyle='#111';x.fillText(t,42,138);}
+    poly([[W-430,H-74],[W,H-74],[W,H-64],[W-440,H-64]],RED); poly([[W-300,H-92],[W,H-92],[W,H-86],[W-305,H-86]],RED);
+  };
+  if(m==='cover'){
+    if(vph){const s=Math.max(W/vph.width,H/vph.height),dw=vph.width*s,dh=vph.height*s;x.drawImage(vph,(W-dw)/2,(H-dh)/2,dw,dh);
+      const g=x.createLinearGradient(0,H*.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=g;x.fillRect(0,H*.5,W,H*.5);}
+    else{x.fillStyle='#2a2a2a';x.fillRect(0,0,W,H);sF(500,44);x.fillStyle='rgba(255,255,255,.75)';const t='選一張影片截圖';x.fillText(t,(W-x.measureText(t).width)/2,H*.4);}
+    const s=Math.min(150/mk.width,126/mk.height); x.drawImage(mk,W-80-mk.width*s,250,mk.width*s,mk.height*s);
+  }
+  if(m!=='label'){
+    const L=st.vtitle.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4), k=st.vs/66, step=(120+44)*k;
+    const c0=H*st.vy/100-(L.length-1)*step/2; L.forEach((l,i)=>plate(l,c0+i*step,st.vs));
+  }
+  if(m==='label'||st.vlab==='on')label();
+  x.letterSpacing='0px';
+  if(my!==seq)return;
+  try{$('out').src=cv.toDataURL('image/png');}catch(e){$('msg').textContent='無法產生圖片。';}
+  $('out').classList.remove('round'); $('out').style.background=m==='cover'?'':checker;
+}
+const videoName=()=>({cover:'Reels封面',caption:'字卡',label:'角標'}[st.vmode])+'_'+((st.vmode==='label'?st.vlabel:st.vtitle.split('\n')[0]).replace(/[{}]/g,'').trim()||vphName||'影片');
 let seq=0;
 async function draw(){
   const my=++seq;
